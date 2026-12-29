@@ -78,9 +78,16 @@ def step_scan(root, target_name, out_dir, provider):
                 raw_passages.extend(resp.get("passages", []))
 
     verified, dropped = verify_passages(raw_passages, corpus_docs)
-    for idx, p in enumerate(verified, start=1):
-        if not p.get("id"):
-            p["id"] = f"P{idx:02d}"
+    deduped = []
+    seen_quotes = set()
+    for p in verified:
+        qkey = p.get("quote", "").strip()
+        if qkey in seen_quotes:
+            continue
+        seen_quotes.add(qkey)
+        p["id"] = f"P{len(deduped) + 1:02d}"
+        deduped.append(p)
+    verified = deduped
 
     passages_obj = {
         "format": "gadget-passages/0.1-draft",
@@ -156,13 +163,15 @@ def step_decide(root, target_name, out_dir, contracts_sha_before, prerun_sha, pr
     observations_obj = json.loads((out_dir / "observations.json").read_text(encoding="utf-8"))
 
     decided_obj, decision_stats = decide_entries(prerun_obj, observations_obj)
+    matched_probes = decided_obj.pop("_matched_probes", {})
     verified_ids = {p["id"] for p in passages_obj.get("passages", [])}
     validate_entries(decided_obj, schema_path, verified_passage_ids=verified_ids, require_prerun=False)
 
     decided_text = json.dumps(decided_obj, indent=2, ensure_ascii=False) + "\n"
     (out_dir / "entries.json").write_text(decided_text, encoding="utf-8")
 
-    eval_report = evaluate_against_ground_truth(decided_obj, tdir / "ground_truth.json")
+    decided_for_eval = dict(decided_obj, _matched_probes=matched_probes)
+    eval_report = evaluate_against_ground_truth(decided_for_eval, tdir / "ground_truth.json")
     tracker_md = render_tracker(cfg, passages_obj, decided_obj, eval_report)
     (out_dir / "tracker.md").write_text(tracker_md, encoding="utf-8")
 

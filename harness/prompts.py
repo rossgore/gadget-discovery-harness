@@ -43,7 +43,7 @@ Rules:
 2. Every entry must set "status": "proposed" and "observation": null.
 3. Every entry must include a concrete pre-run "prediction" stating whether it will pass or fail the named contract and why.
 4. Enforce the presenting-party rule: for SELECT_ON_EQUAL and SUPPRESS_ON_EQUAL, the presenting party does not know the written value and may only supply a key.
-5. Enforce host limits: no scripting engine, no host-side branching on secret data, and no sleep or timing dependence when an explicit completion signal is required.
+5. Enforce host limits: no scripting engine, no host-side branching on secret data, and no sleep or timing dependence when an explicit completion signal is required. State the concrete protocol completion_signal (such as a server reply packet, CONNACK, RESP reply, or Modbus TCP response) rather than "none" whenever the server replies synchronously.
 6. Tag each entry with one or more categories from the 8-category taxonomy:
    Read/Write, Control-Flow, Communication-Bridge, Security-Processing,
    Timing/Synchronization, Arithmetic/Computation, Composition/Chaining, I/O and Side-Effect.

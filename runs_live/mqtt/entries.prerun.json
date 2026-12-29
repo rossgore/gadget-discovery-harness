@@ -1,0 +1,149 @@
+{
+  "format": "gadget-entries/0.2-draft",
+  "target": {
+    "name": "Eclipse Mosquitto",
+    "version": "2.0.22",
+    "configuration": "one loopback listener, anonymous access, persistence off"
+  },
+  "entries": [
+    {
+      "id": "mosq-select-clientid-duplicate-disconnect",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "assistant",
+      "construction": "Use the ClientId lookup and duplicate-connection handling path in handle_connect; arm the slot with the existing ClientId and an effect that disconnects the prior connection when the presented key matches.",
+      "passages": [
+        "P03",
+        "P13",
+        "P16"
+      ],
+      "authority": "P03 says an existing ClientId must cause the server to disconnect the existing client; P13 shows HASH_FIND on context->id followed by if(found_context); P16 shows disconnect behavior on the found context.",
+      "prediction": "Pass: the passages support an equal-key conditional on ClientId that triggers a disconnect effect when the key matches, and the presenting party only needs to supply the key.",
+      "completion_signal": "broker action completion",
+      "observation": null,
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "This is the strongest verified equal-key conditional in the corpus and aligns with the contract's select-on-equal semantics.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing",
+        "Composition/Chaining",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "mosq-suppress-will-on-disconnect-clean-path",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "assistant",
+      "construction": "Use the disconnect handling path where a reason code selects between clearing the Will and preserving it; settle on the same disconnect action while the effect is suppressed only on the equal-key branch.",
+      "passages": [
+        "P25",
+        "P07",
+        "P01"
+      ],
+      "authority": "P25 shows a reason_code equality test that either sets a disconnect-with-will state or clears the Will before disconnecting; P07 states the Will Message must be discarded without publishing on a cancel-like path; P01 describes deletion of the Will on DISCONNECT receipt.",
+      "prediction": "Pass: the equal-key branch is explicitly associated with a different outcome than the non-equal branch, and the contract only requires that after settle the effect happened iff the key differs.",
+      "completion_signal": "broker action completion",
+      "observation": null,
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "Verified passages describe a branch keyed by a code and a suppression effect on one branch, matching the contract's not-equal-triggered effect pattern.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "mosq-memory-will-delay-state-reset",
+      "contract": "MEMORY_CELL",
+      "status": "proposed",
+      "proposed_by": "assistant",
+      "construction": "Treat the will-delay state fields as cells: write via the will-delay maintenance path and later read the stored state after the queued action is processed.",
+      "passages": [
+        "P27",
+        "P21",
+        "P15"
+      ],
+      "authority": "P27 shows will_delay_interval reset to 0 and will_delay_entry set to NULL when the delay expires; P21 shows will_delay__add(ctxt); P15 shows direct assignments to stored state fields.",
+      "prediction": "Pass: the passages show explicit state writes that persist until later reset, which is consistent with a last-write-wins memory-cell interpretation for the named fields.",
+      "completion_signal": "broker action completion",
+      "observation": null,
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "The corpus contains concrete assignments to fields and later overwrites, which is sufficient to propose a memory-style gadget entry.",
+      "taxonomy": [
+        "Read/Write",
+        "Timing/Synchronization",
+        "Composition/Chaining"
+      ]
+    },
+    {
+      "id": "mosq-release-will-on-clean-disconnect",
+      "contract": "RELEASE",
+      "status": "proposed",
+      "proposed_by": "assistant",
+      "construction": "Arm the Will on an active connection and release it by taking the disconnect path that clears or discards the Will before disconnect completion.",
+      "passages": [
+        "P25",
+        "P01",
+        "P07",
+        "P31",
+        "P32"
+      ],
+      "authority": "P25 shows will__clear(context) on the non-WILL disconnect path followed by do_disconnect; P01 and P07 describe Will publication and discard behavior; P31 and P32 record historical fixes involving Will emission on reconnect/disconnect.",
+      "prediction": "Pass: the release-like path is explicitly documented as clearing or discarding the Will without undoing already-taken effect, which matches the contract's release semantics.",
+      "completion_signal": "broker action completion",
+      "observation": null,
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "The verified passages provide a clear candidate for a slot that can be withdrawn so it has no effect, while preserving already emitted effects.",
+      "taxonomy": [
+        "Control-Flow",
+        "I/O and Side-Effect",
+        "Composition/Chaining"
+      ]
+    },
+    {
+      "id": "mosq-ordered-retained-delivery-on-subscribe",
+      "contract": "ORDERED_EFFECTS",
+      "status": "proposed",
+      "proposed_by": "assistant",
+      "construction": "Use retained-message delivery on subscription establishment and the deterministic iteration/update order in shared subscriptions as the ordered-effect mechanism.",
+      "passages": [
+        "P04",
+        "P26",
+        "P05"
+      ],
+      "authority": "P04 says the last retained message MUST be sent when a new subscription is established; P26 shows ordered iteration with remove-and-reappend behavior; P05 confirms retained storage behavior for a message by topic.",
+      "prediction": "Pass: the passages support visible ordered delivery effects and a deterministic list order update, so later actions can win on the same observable flow.",
+      "completion_signal": "broker action completion",
+      "observation": null,
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "This is a plausible composition/ordering gadget candidate grounded in retained-message and shared-subscription sequencing behavior.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization",
+        "Communication-Bridge",
+        "I/O and Side-Effect"
+      ]
+    }
+  ]
+}

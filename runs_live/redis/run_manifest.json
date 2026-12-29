@@ -1,0 +1,57 @@
+{
+  "target_id": "redis",
+  "display_name": "Redis 7.2.12",
+  "timestamp_utc": "2026-12-29T22:34:52.929457+00:00",
+  "provider": "openai",
+  "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
+  "contracts_unchanged": true,
+  "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
+  "verified_passages": 11,
+  "dropped_quotes": 0,
+  "prerun_entries_sha256": "c731b57ab20f823640df96de3d29772e6ef418243bb139ee04a9dbdf9382af57",
+  "postrun_entries_sha256": "22ec87bec7a3070678bc5d083ce3d358f2c7269a527e5e75628f2e57f3bc7637",
+  "runner_server": "Redis 7.2.12",
+  "runner_repetitions": 50,
+  "runner_seconds": 0.31,
+  "decision_stats": {
+    "total": 6,
+    "bound": 2,
+    "rejected": 2,
+    "deferred": 2,
+    "predictions_matched": 4,
+    "predictions_checked": 4
+  },
+  "evaluation": {
+    "ground_truth_count": 6,
+    "exact_matches": 3,
+    "bound_tp": 2,
+    "bound_fp": 0,
+    "bound_fn": 1,
+    "mismatches": [
+      {
+        "id": "REDIS-SETBIT-GETBIT",
+        "expected": "bound",
+        "got": null
+      },
+      {
+        "id": "REDIS-SET-NX",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "REDIS-INCR-COUNTER",
+        "expected": "rejected",
+        "got": null
+      }
+    ],
+    "extra_candidates": [
+      "RELEASE",
+      "ORDERED_EFFECTS"
+    ],
+    "bound_contracts": [
+      "COMBINE_BITS",
+      "MEMORY_CELL"
+    ],
+    "supports_latent_ir_control_flow": true
+  }
+}

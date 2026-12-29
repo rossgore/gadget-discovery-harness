@@ -1,0 +1,15 @@
+{
+  "dropped": [
+    {
+      "passage": {
+        "id": "P01",
+        "source": "vendor test: 07-will-takeover.py#L60-L73",
+        "location": "lines 60 to 73",
+        "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73",
+        "quote": "take over from the previous one but only trigger a Will if we are taking\n        over a clean session/session-expiry-interval==0 client",
+        "why_kept": "This documents a conditional effect on connection takeover, which is relevant to RELEASE and SELECT_ON_EQUAL-style behaviors."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    }
+  ]
+}

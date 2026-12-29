@@ -1,0 +1,76 @@
+{
+  "target_id": "mqtt",
+  "display_name": "MQTT (Mosquitto 2.0.22)",
+  "timestamp_utc": "2026-12-29T22:33:52.431310+00:00",
+  "provider": "openai",
+  "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
+  "contracts_unchanged": true,
+  "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
+  "verified_passages": 33,
+  "dropped_quotes": 1,
+  "prerun_entries_sha256": "49f23a4b69b3c3d4cbb3d1799a5998e5d5836561c5616d4523f080b9e4df5f53",
+  "postrun_entries_sha256": "22b1fc58dc2515a540f64cc505f8d90aba0672bdfd49156ed707b74981d22998",
+  "runner_server": "",
+  "runner_repetitions": 50,
+  "runner_seconds": 50.18,
+  "decision_stats": {
+    "total": 5,
+    "bound": 4,
+    "rejected": 1,
+    "deferred": 0,
+    "predictions_matched": 4,
+    "predictions_checked": 5
+  },
+  "evaluation": {
+    "ground_truth_count": 12,
+    "exact_matches": 5,
+    "bound_tp": 4,
+    "bound_fp": 0,
+    "bound_fn": 0,
+    "mismatches": [
+      {
+        "id": "MQTT-WILL-ON-NETWORK-LOSS",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-TOPIC-MATCHING",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-DELAYED-WILL-ON-RESUME",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-DELAY-AND-EXPIRY",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-ACL-ON-WILL",
+        "expected": "deferred",
+        "got": null
+      },
+      {
+        "id": "MQTT-MAX-QUEUED-MESSAGES",
+        "expected": "deferred",
+        "got": null
+      },
+      {
+        "id": "MQTT-BRIDGE-REMAPPING",
+        "expected": "deferred",
+        "got": null
+      }
+    ],
+    "extra_candidates": [],
+    "bound_contracts": [
+      "MEMORY_CELL",
+      "RELEASE",
+      "SELECT_ON_EQUAL",
+      "SUPPRESS_ON_EQUAL"
+    ],
+    "supports_latent_ir_control_flow": true
+  }
+}

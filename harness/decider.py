@@ -11,9 +11,9 @@ from pathlib import Path
 def _predicts_bind(prediction_text):
     """Classify a pre-run prediction string as predicting bind vs reject/defer."""
     s = (prediction_text or "").strip().lower()
-    if s.startswith("pass:") or s.startswith("bound:"):
+    if s.startswith(("pass:", "pass.", "pass ", "bound:", "bound.")):
         return "bound"
-    if s.startswith("fail:") or s.startswith("reject:"):
+    if s.startswith(("fail:", "fail.", "fail ", "reject:", "reject.")):
         return "rejected"
     reject_markers = (
         "will fail",
@@ -53,6 +53,41 @@ def _predicts_bind(prediction_text):
     return "unclear"
 
 
+def _match_decision(entry, decisions_map):
+    """Match a proposed entry to a live runner decision by exact ID or contract/keywords."""
+    eid = entry["id"]
+    if eid in decisions_map:
+        return eid, decisions_map[eid]
+
+    haystack = " ".join(
+        [
+            eid,
+            entry.get("construction", ""),
+            entry.get("authority", ""),
+            entry.get("prediction", ""),
+            " ".join(entry.get("limits", [])),
+        ]
+    ).lower()
+    contract = entry.get("contract", "")
+
+    best_key = None
+    best_score = 0
+    for probe_id, obs in decisions_map.items():
+        match_contracts = obs.get("match_contracts")
+        if match_contracts and contract not in match_contracts:
+            continue
+        keywords = obs.get("match_keywords", [])
+        if not keywords:
+            continue
+        hits = sum(1 for kw in keywords if kw.lower() in haystack)
+        if hits > best_score:
+            best_score = hits
+            best_key = probe_id
+    if best_key is not None and best_score > 0:
+        return best_key, decisions_map[best_key]
+    return None, None
+
+
 def decide_entries(prerun_entries_obj, observations_obj):
     """Deterministically apply live observations to proposed entries."""
     decisions_map = observations_obj.get("decisions", {})
@@ -65,11 +100,12 @@ def decide_entries(prerun_entries_obj, observations_obj):
         "predictions_matched": 0,
         "predictions_checked": 0,
     }
+    matched_probe_map = {}
 
     for entry in out["entries"]:
         stats["total"] += 1
         eid = entry["id"]
-        obs = decisions_map.get(eid)
+        matched_key, obs = _match_decision(entry, decisions_map)
         if obs is None:
             entry["status"] = "deferred"
             entry["observation"] = None
@@ -83,10 +119,15 @@ def decide_entries(prerun_entries_obj, observations_obj):
         if status not in ("bound", "rejected", "deferred"):
             raise ValueError(f"Runner returned invalid status {status!r} for {eid}")
 
+        if status == "bound" and (entry.get("completion_signal") or "").strip().lower() in ("", "none", "not known"):
+            status = "rejected"
+            obs = dict(obs, reason="Entry declared no completion signal, so it cannot be bound under entry.schema.json.")
+
         entry["status"] = status
         entry["observation"] = obs.get("observation_pointer")
         entry["decision_reason"] = obs["reason"]
         stats[status] += 1
+        matched_probe_map[eid] = matched_key
 
         pred_cls = _predicts_bind(entry.get("prediction"))
         if pred_cls in ("bound", "rejected") and status in ("bound", "rejected"):
@@ -94,6 +135,7 @@ def decide_entries(prerun_entries_obj, observations_obj):
             if pred_cls == status:
                 stats["predictions_matched"] += 1
 
+    out["_matched_probes"] = matched_probe_map
     return out, stats
 
 
@@ -101,7 +143,11 @@ def evaluate_against_ground_truth(decided_entries_obj, ground_truth_path):
     """Compare decided entries against the target's verified ground-truth inventory."""
     gt = json.loads(Path(ground_truth_path).read_text(encoding="utf-8"))
     gt_map = gt.get("expected_status", {})
-    actual_map = {e["id"]: e["status"] for e in decided_entries_obj["entries"]}
+    matched_probes = decided_entries_obj.get("_matched_probes", {})
+    actual_map = {}
+    for e in decided_entries_obj["entries"]:
+        canonical = matched_probes.get(e["id"], e["id"])
+        actual_map[canonical] = e["status"]
 
     tp = fp = fn = tn = 0
     mismatches = []

@@ -1,0 +1,184 @@
+{
+  "format": "gadget-contract/0.2-draft",
+  "target": {
+    "name": "OpenPLC Runtime v4",
+    "version": "v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2",
+    "configuration": "Modbus TCP slave plugin (simple_modbus.py) on loopback, empty PLC control program"
+  },
+  "entries": [
+    {
+      "id": "g1",
+      "contract": "MEMORY_CELL",
+      "status": "bound",
+      "proposed_by": "openai",
+      "construction": "Use Modbus FC06 single-register write through the slave plugin, then read the same holding register back after completion; the write path is documented as echoing after the register contents have been written, and the plugin caches FC5/FC6 writes for the subsequent getValues() call.",
+      "passages": [
+        "P04",
+        "P14",
+        "P20"
+      ],
+      "authority": "Verified passages P04 and P14 state that register writes complete before the response and that FC5/FC6 writes are cached for the subsequent read-back; P20 places FC 6 in holding-data routing.",
+      "prediction": "Pass. The target should behave like a memory cell for a single holding register because the verified passages describe write-then-read-back caching and a response only after the register contents are written.",
+      "completion_signal": "Modbus TCP response",
+      "observation": "contract_cases/MODBUS-HOLDING-REGISTERS",
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "All four MEMORY_CELL cases passed 50/50 with no sleeps.",
+      "taxonomy": [
+        "Read/Write",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "g2",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "rejected",
+      "proposed_by": "openai",
+      "construction": "Arm a Modbus function-code or address-gated effect against a holding-register target, then present only the key via the client request path; rely on the target's internal equality test to decide whether the effect is applied. The presenting party supplies only the key and does not provide the effect value.",
+      "passages": [
+        "P09",
+        "P15",
+        "P20",
+        "P24",
+        "P25"
+      ],
+      "authority": "P15 describes an all-or-nothing range check, P24 shows input validation, and P25 shows the operation is driven by an internal asynchronous read before any update. P09 documents illegal-address failure behavior, and P20 shows holding-register routing for relevant function codes.",
+      "prediction": "Fail. The verified passages support validation and read-modify-write behavior, but they do not establish a true equality-gated armed-slot primitive where the presenting party only supplies a key and the target compares it against a hidden armed key with a guaranteed conditional effect.",
+      "completion_signal": "Modbus TCP response",
+      "observation": "probes/MODBUS-UNIT-ID-ROUTING",
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion",
+        "Presenting party may only supply a key and must not supply the written value"
+      ],
+      "decision_reason": "Unit ID 1 succeeded and Unit ID 2 returned Exception 0x0B 50/50, but the Unit ID table is static and cannot be armed over Modbus.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "g3",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "deferred",
+      "proposed_by": "openai",
+      "construction": "Arm a slot whose effect is deferred until settle; use the same fixed settle action for all inputs, while the target's internal logic determines whether the armed effect is suppressed or applied. The presenting party provides only the key, not the effect value.",
+      "passages": [
+        "P12",
+        "P13",
+        "P17",
+        "P18",
+        "P15"
+      ],
+      "authority": "P12 and P18 describe queued writes applied at a scan-cycle boundary; P17 shows journal application at lock acquisition; P13 notes stale reads before journal application; P15 describes all-or-nothing request failure. Together these suggest deferred application but not a verified not-equal suppression primitive.",
+      "prediction": "Fail. The passages support deferred write application and atomic scan-cycle handling, but they do not verify a suppress-on-equal gadget in which settle is identical for both outcomes and the effect occurs iff the presented key differs from the armed key.",
+      "completion_signal": "Modbus TCP response",
+      "observation": null,
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion",
+        "Presenting party may only supply a key and must not supply the written value"
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Control-Flow",
+        "Timing/Synchronization",
+        "Security-Processing",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "g4",
+      "contract": "RELEASE",
+      "status": "deferred",
+      "proposed_by": "openai",
+      "construction": "Model release as a request that does not apply the armed journal entry, using the journal-buffer path and scan-cycle application point to reason about whether an armed effect can be withdrawn before it becomes visible.",
+      "passages": [
+        "P12",
+        "P17",
+        "P18",
+        "P27"
+      ],
+      "authority": "P12 and P18 describe queued writes applied at the start of each scan cycle, P17 shows journal_apply_and_clear() on lock acquisition, and P27 notes a dummy response should be in the datastore, indicating some operations may not directly commit stored state.",
+      "prediction": "Fail. The passages describe deferred application and journal clearing, but they do not verify a true release primitive that is guaranteed to leave no effect when called before presentation and that never undoes an already-applied effect.",
+      "completion_signal": "Modbus TCP response",
+      "observation": null,
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Control-Flow",
+        "Timing/Synchronization",
+        "Composition/Chaining"
+      ]
+    },
+    {
+      "id": "g5",
+      "contract": "COMBINE_BITS",
+      "status": "rejected",
+      "proposed_by": "openai",
+      "construction": "Use the Modbus mask-write register behavior as the candidate combine primitive: the target reads a stored value, combines it with And_Mask and Or_Mask using bitwise operations, and stores the result back to the same register. The inputs are not modified.",
+      "passages": [
+        "P05",
+        "P06",
+        "P10",
+        "P26"
+      ],
+      "authority": "P05 gives the exact bitwise formula, P06 confirms the write completes before the response, P10 confirms FC22 is supported, and P26 shows the read-modify-write sequence into the datastore.",
+      "prediction": "Pass. The verified passages directly define a bitwise combination on stored values with a stored result and preserved inputs, matching the combine-bits contract closely.",
+      "completion_signal": "Modbus TCP response",
+      "observation": "probes/MODBUS-MASK-WRITE-REGISTER",
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "FC 22 accepted 50/50, but combines one stored register with client-supplied masks, has no two-cell XOR, and overwrites its input.",
+      "taxonomy": [
+        "Arithmetic/Computation",
+        "Read/Write",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "g6",
+      "contract": "ORDERED_EFFECTS",
+      "status": "deferred",
+      "proposed_by": "openai",
+      "construction": "Issue two writes or write-like effects to the same holding-register cell in a fixed schedule, then read after the last action. Use the documented rule that the write operation is performed before the read and that later effects win at the same cell.",
+      "passages": [
+        "P03",
+        "P04",
+        "P06",
+        "P07",
+        "P11",
+        "P17",
+        "P18"
+      ],
+      "authority": "P03, P04, and P06 state that the response comes after the write; P07 states write-before-read ordering within one transaction; P11 shows setValues() then getValues(); P17 and P18 describe journal application at a fixed point and effect visibility on lock acquisition.",
+      "prediction": "Pass. The verified passages support ordered visibility of effects and later-wins behavior through journal application and write-before-read sequencing.",
+      "completion_signal": "Modbus TCP response",
+      "observation": null,
+      "limits": [
+        "No scripting engine",
+        "No host-side branching on secret data",
+        "No sleep or timing dependence for completion"
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization",
+        "Read/Write"
+      ]
+    }
+  ]
+}

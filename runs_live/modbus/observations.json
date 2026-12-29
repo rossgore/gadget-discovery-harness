@@ -1,0 +1,221 @@
+{
+  "server": "OpenPLC Runtime v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2, empty control program",
+  "repetitions": 50,
+  "seconds": 0.38,
+  "contract_cases": {
+    "MODBUS-HOLDING-REGISTERS": {
+      "MEMORY_CELL": {
+        "unwritten": "50/50",
+        "one-write": "50/50",
+        "last-write-wins": "50/50",
+        "cells-are-separate": "50/50"
+      }
+    },
+    "MODBUS-COILS": {
+      "MEMORY_CELL": {
+        "unwritten": "50/50",
+        "one-write": "50/50",
+        "last-write-wins": "50/50",
+        "cells-are-separate": "50/50"
+      }
+    },
+    "MODBUS-SEGMENTED-MULTIWORD-RMW": {
+      "MEMORY_CELL": {
+        "unwritten": "50/50",
+        "one-write": "50/50",
+        "last-write-wins": "50/50",
+        "cells-are-separate": "50/50"
+      }
+    }
+  },
+  "probes": {
+    "MODBUS-READ-ONLY-TABLES": {
+      "di_and_ir_remain_zero_after_writes": "50/50"
+    },
+    "MODBUS-MASK-WRITE-REGISTER": {
+      "fc22_accepted_and_computes_spec_example": "50/50",
+      "sample": {
+        "echo": [
+          10,
+          242,
+          37
+        ],
+        "readback": [
+          23
+        ]
+      },
+      "combine_bits_runnable": false,
+      "reason": "FC 22 takes one stored register and two client-supplied masks, cannot combine two stored cells without host readback, has no XOR on two stored values, and overwrites the input register."
+    },
+    "MODBUS-READ-WRITE-MULTIPLE-REGISTERS": {
+      "fc23_accepted_write_before_read": "50/50",
+      "sample": [
+        4660
+      ]
+    },
+    "MODBUS-UNIT-ID-ROUTING": {
+      "unit_id_1_ok": "50/50",
+      "unit_id_2_rejected": "50/50",
+      "unit_id_2_sample": [
+        "exc",
+        11
+      ]
+    },
+    "MODBUS-ADDRESS-BOUNDS-EXCEPTION": {
+      "out_of_range_read_exc_02": "50/50",
+      "out_of_range_write_exc_02": "50/50"
+    },
+    "MODBUS-READ-FIFO-QUEUE": {
+      "fc24_returns_hardcoded_dummy_0_1_2_3": "50/50",
+      "sample": {
+        "byte_count": 10,
+        "fifo_count_field": 8,
+        "values": [
+          0,
+          1,
+          2,
+          3
+        ]
+      }
+    }
+  },
+  "decisions": {
+    "MODBUS-HOLDING-REGISTERS": {
+      "match_contracts": [
+        "MEMORY_CELL"
+      ],
+      "match_keywords": [
+        "holding",
+        "register",
+        "fc 03",
+        "fc 06",
+        "0x03",
+        "0x06",
+        "qw"
+      ],
+      "status": "bound",
+      "observation_pointer": "contract_cases/MODBUS-HOLDING-REGISTERS",
+      "reason": "All four MEMORY_CELL cases passed 50/50 with no sleeps."
+    },
+    "MODBUS-COILS": {
+      "match_contracts": [
+        "MEMORY_CELL"
+      ],
+      "match_keywords": [
+        "coil",
+        "fc 01",
+        "fc 05",
+        "fc 15",
+        "0x01",
+        "0x05",
+        "qx"
+      ],
+      "status": "bound",
+      "observation_pointer": "contract_cases/MODBUS-COILS",
+      "reason": "All four MEMORY_CELL cases passed 50/50 using 9 coils per cell."
+    },
+    "MODBUS-SEGMENTED-MULTIWORD-RMW": {
+      "match_contracts": [
+        "MEMORY_CELL"
+      ],
+      "match_keywords": [
+        "segmented",
+        "multiword",
+        "32-bit",
+        "md",
+        "read-modify-write"
+      ],
+      "status": "bound",
+      "observation_pointer": "contract_cases/MODBUS-SEGMENTED-MULTIWORD-RMW",
+      "reason": "All four MEMORY_CELL cases passed 50/50 on adjacent 16-bit halves of a 32-bit %MD register."
+    },
+    "MODBUS-READ-ONLY-TABLES": {
+      "match_contracts": [
+        "MEMORY_CELL"
+      ],
+      "match_keywords": [
+        "discrete input",
+        "input register",
+        "read-only",
+        "fc 02",
+        "fc 04"
+      ],
+      "status": "rejected",
+      "observation_pointer": "probes/MODBUS-READ-ONLY-TABLES",
+      "reason": "Discrete Inputs and Input Registers stayed zero 50/50; Modbus defines no write function for them."
+    },
+    "MODBUS-MASK-WRITE-REGISTER": {
+      "match_contracts": [
+        "COMBINE_BITS"
+      ],
+      "match_keywords": [
+        "mask",
+        "fc 22",
+        "0x16",
+        "and_mask",
+        "or_mask"
+      ],
+      "status": "rejected",
+      "observation_pointer": "probes/MODBUS-MASK-WRITE-REGISTER",
+      "reason": "FC 22 accepted 50/50, but combines one stored register with client-supplied masks, has no two-cell XOR, and overwrites its input."
+    },
+    "MODBUS-READ-WRITE-MULTIPLE-REGISTERS": {
+      "match_contracts": [
+        "SELECT_ON_EQUAL",
+        "ORDERED_EFFECTS"
+      ],
+      "match_keywords": [
+        "read/write",
+        "fc 23",
+        "0x17",
+        "multiple"
+      ],
+      "status": "rejected",
+      "observation_pointer": "probes/MODBUS-READ-WRITE-MULTIPLE-REGISTERS",
+      "reason": "FC 23 accepted write-before-read 50/50, but the write is unconditional and no two keys are compared."
+    },
+    "MODBUS-UNIT-ID-ROUTING": {
+      "match_contracts": [
+        "SELECT_ON_EQUAL"
+      ],
+      "match_keywords": [
+        "unit id",
+        "unit_id",
+        "slave",
+        "routing"
+      ],
+      "status": "rejected",
+      "observation_pointer": "probes/MODBUS-UNIT-ID-ROUTING",
+      "reason": "Unit ID 1 succeeded and Unit ID 2 returned Exception 0x0B 50/50, but the Unit ID table is static and cannot be armed over Modbus."
+    },
+    "MODBUS-ADDRESS-BOUNDS-EXCEPTION": {
+      "match_contracts": [
+        "SELECT_ON_EQUAL"
+      ],
+      "match_keywords": [
+        "bounds",
+        "exception",
+        "0x02",
+        "illegal data address"
+      ],
+      "status": "rejected",
+      "observation_pointer": "probes/MODBUS-ADDRESS-BOUNDS-EXCEPTION",
+      "reason": "Out-of-range reads and writes returned Exception 0x02 50/50, but bounds are fixed by image.conf."
+    },
+    "MODBUS-READ-FIFO-QUEUE": {
+      "match_contracts": [
+        "MEMORY_CELL",
+        "ORDERED_EFFECTS"
+      ],
+      "match_keywords": [
+        "fifo",
+        "fc 24",
+        "0x18",
+        "queue"
+      ],
+      "status": "rejected",
+      "observation_pointer": "probes/MODBUS-READ-FIFO-QUEUE",
+      "reason": "FC 24 returned pymodbus dummy values [0, 1, 2, 3] 50/50 regardless of register state."
+    }
+  }
+}

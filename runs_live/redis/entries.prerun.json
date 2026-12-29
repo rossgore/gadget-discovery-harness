@@ -1,0 +1,168 @@
+{
+  "format": "gadget-contract/0.2-draft",
+  "target": {
+    "name": "Redis",
+    "version": "7.2.12",
+    "configuration": "default loopback server, persistence disabled (--save ''), no modules or scripts"
+  },
+  "entries": [
+    {
+      "id": "MEMORY_CELL",
+      "contract": "MEMORY_CELL",
+      "status": "proposed",
+      "proposed_by": "openai",
+      "construction": "Use Redis string keys as cells. A write is a SET to a key, and a read is a GET from the same key. The last successful SET should be the value returned by a later GET, with unrelated keys unchanged.",
+      "passages": [
+        "P01",
+        "P03",
+        "P05"
+      ],
+      "authority": "Redis 7.2.12 string-command implementation and guarded write/read-modify-write paths.",
+      "prediction": "Pass. Redis string keys behave as writable cells and later reads should return the most recent stored value for that key. The cited passages show write-path gating and key lookup behavior consistent with ordinary last-write-wins storage; no scripting or host-side branching is required.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "No scripting engine.",
+        "No host-side branching on secret data.",
+        "Use synchronous Redis replies as completion signals.",
+        "Do not infer any cross-key effect beyond ordinary per-key writes."
+      ],
+      "decision_reason": "The verified passages support a standard key-based write/read path and a separate type/length gate, which is sufficient to propose a memory-cell gadget for ordinary string keys.",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "SELECT_ON_EQUAL",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "openai",
+      "construction": "Arm by storing the armed key and effect in a Redis data structure keyed by slot name. Present only the key; the target compares the presented key against the armed key and applies the effect only on equality. The presenting party supplies only the key and does not learn the armed key or the effect value.",
+      "passages": [
+        "P02",
+        "P11"
+      ],
+      "authority": "Redis conditional command execution paths and flag-based branching observed in string/eval handling.",
+      "prediction": "Fail. The verified passages show conditional branching in Redis, but they do not establish a native equal-keyed armed-slot mechanism that respects the presenting-party rule without additional machinery. In particular, the proposed construction would need a host-side or script-mediated compare-and-act path, which is disallowed by the limits.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "Presenting party may only supply the key.",
+        "No scripting engine or handler may perform the compare.",
+        "No host-side branching on secret data.",
+        "Synchronous Redis reply is the completion signal."
+      ],
+      "decision_reason": "The passages support control-flow branching, but not a direct slot/key/effect protocol that can be safely armed and presented under the presenting-party rule using only verified evidence.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "SUPPRESS_ON_EQUAL",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "openai",
+      "construction": "Use a Redis slot record whose settle step is a fixed command sequence. The presenting party provides only a key; if it differs from the armed key, the armed effect should survive settle, otherwise it should be suppressed. The settle action must be identical for both outcomes.",
+      "passages": [
+        "P02",
+        "P09",
+        "P11"
+      ],
+      "authority": "Redis conditional execution and order-sensitive command dispatch in eval-related code.",
+      "prediction": "Fail. The cited passages establish branching and ordering-sensitive behavior, but they do not verify a native suppress-on-equal slot protocol. A secure implementation would require hidden-key comparison and outcome-dependent suppression without host branching, which is not supported by the verified passages alone.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "Presenting party may only supply the key.",
+        "Settle must be a fixed action.",
+        "No scripting engine.",
+        "No host-side branching on secret data.",
+        "Use the Redis reply as the completion signal."
+      ],
+      "decision_reason": "The evidence is about command branching and ordering, not a confirmed equal-vs-different suppression gadget with the required presenting-party discipline.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing",
+        "Composition/Chaining"
+      ]
+    },
+    {
+      "id": "RELEASE",
+      "contract": "RELEASE",
+      "status": "proposed",
+      "proposed_by": "openai",
+      "construction": "Treat release as deleting or invalidating the slot record in Redis so that later presents have no effect. If the slot already took effect before release, the stored cell value should remain visible after release.",
+      "passages": [
+        "P02",
+        "P09"
+      ],
+      "authority": "Redis conditional and ordering-sensitive command behavior.",
+      "prediction": "Fail. The verified passages do not establish a release primitive for armed slots, nor do they show that a released slot becomes permanently inert while preserving prior effects. Any such behavior would require an explicit slot-management layer beyond the cited Redis code.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "No scripts or modules.",
+        "No host-side branching on secret data.",
+        "The completion signal must be the synchronous Redis reply.",
+        "Do not assume slot invalidation beyond ordinary key deletion semantics."
+      ],
+      "decision_reason": "The passages support branching and ordering, but not the semantics of release as a slot-level cancellation operator.",
+      "taxonomy": [
+        "Control-Flow",
+        "Composition/Chaining"
+      ]
+    },
+    {
+      "id": "COMBINE_BITS",
+      "contract": "COMBINE_BITS",
+      "status": "proposed",
+      "proposed_by": "openai",
+      "construction": "Use Redis bit operations on stored byte strings. Write source values into cells, invoke BITOP AND or XOR to store the result in a destination cell, and then read back the destination. Inputs must remain unchanged.",
+      "passages": [
+        "P07"
+      ],
+      "authority": "Redis bitopCommand implementation over source objects and byte strings.",
+      "prediction": "Pass. The verified bitops passage directly shows Redis implementing a bitwise operation over multiple source objects and a target key. That matches the contract's AND/XOR combine behavior on stored values, with the result written to a separate destination key and the inputs preserved.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "No scripting engine.",
+        "No host-side branching on secret data.",
+        "Use the Redis reply as the completion signal.",
+        "Treat cells as ordinary Redis string keys storing byte strings."
+      ],
+      "decision_reason": "This is the strongest direct match in the verified passages: Redis bitopCommand is explicitly a multi-input bitwise operation that stores into a target key.",
+      "taxonomy": [
+        "Arithmetic/Computation",
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "ORDERED_EFFECTS",
+      "contract": "ORDERED_EFFECTS",
+      "status": "proposed",
+      "proposed_by": "openai",
+      "construction": "Use ordered Redis commands so that two writes to the same key are issued in a fixed sequence before the final read. The later write should be the visible value. This relies on Redis completing each action before the next host action proceeds.",
+      "passages": [
+        "P09",
+        "P10"
+      ],
+      "authority": "Redis monitor/replication feed ordering and explicit action ordering in eval command handling.",
+      "prediction": "Fail. The verified passages show that Redis preserves ordering in monitor/replication feed paths, but they do not verify a general two-effect same-cell overwrite gadget for ordinary command sequences under the target contract. The contract requires a gadget-level guarantee, which is not established by these passages alone.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "Fixed host schedule only.",
+        "No timing dependence or sleep.",
+        "No scripting engine.",
+        "Use synchronous Redis replies as completion signals."
+      ],
+      "decision_reason": "The evidence supports order-sensitive internal dispatch, but not a confirmed ordered-effects gadget suitable for the contract as stated.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization"
+      ]
+    }
+  ]
+}

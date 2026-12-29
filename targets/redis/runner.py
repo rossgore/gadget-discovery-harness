@@ -208,31 +208,43 @@ def main():
 
     decisions = {
         "REDIS-SET-GET": {
+            "match_contracts": ['MEMORY_CELL'],
+            "match_keywords": ['set', 'get', 'string', 'setgenericcommand', 'getgenericcommand'],
             "status": "bound" if all_passed(mem_sg) else "rejected",
             "observation_pointer": "contract_cases/REDIS-SET-GET",
             "reason": f"All four MEMORY_CELL cases passed {reps}/{reps} using SET and GET.",
         },
         "REDIS-BITOP-AND-XOR": {
+            "match_contracts": ['COMBINE_BITS'],
+            "match_keywords": ['bitop', 'and', 'xor', 'bitwise'],
             "status": "bound" if all_passed(comb_sg) else "rejected",
             "observation_pointer": "contract_cases/REDIS-BITOP-AND-XOR",
             "reason": f"All five COMBINE_BITS cases passed {reps}/{reps} using BITOP AND and BITOP XOR.",
         },
         "REDIS-SETBIT-GETBIT": {
+            "match_contracts": ['MEMORY_CELL'],
+            "match_keywords": ['setbit', 'getbit', 'bit'],
             "status": "bound" if all_passed(mem_bc) else "rejected",
             "observation_pointer": "contract_cases/REDIS-SETBIT-GETBIT",
             "reason": f"All four MEMORY_CELL cases passed {reps}/{reps} using 9 bits per cell via SETBIT and GETBIT.",
         },
         "REDIS-SET-NX": {
+            "match_contracts": ['SELECT_ON_EQUAL'],
+            "match_keywords": ['nx', 'xx', 'existence', 'conditional', 'setgenericcommand'],
             "status": "rejected",
             "observation_pointer": "probes/REDIS-SET-NX",
             "reason": f"SET NX guarded on key existence {nx_ok}/{reps}, but does not compare two keys and requires the presenter to supply the written value.",
         },
         "REDIS-INCR-COUNTER": {
+            "match_contracts": ['COMBINE_BITS', 'MEMORY_CELL'],
+            "match_keywords": ['incr', 'decr', 'counter'],
             "status": "rejected",
             "observation_pointer": "probes/REDIS-INCR-COUNTER",
             "reason": f"INCR incremented in place {incr_ok}/{reps}, but cannot combine two stored cells with AND or XOR.",
         },
         "REDIS-EVAL-LUA": {
+            "match_contracts": ['SELECT_ON_EQUAL', 'SUPPRESS_ON_EQUAL', 'COMBINE_BITS'],
+            "match_keywords": ['eval', 'lua', 'script'],
             "status": "rejected",
             "observation_pointer": "probes/REDIS-EVAL-LUA",
             "reason": f"EVAL executed server-side Lua {eval_ok}/{reps}. Excluded by host limits because scripting engines are outside latent computation inventories.",
