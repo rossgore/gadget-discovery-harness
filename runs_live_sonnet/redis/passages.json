@@ -1,0 +1,184 @@
+{
+  "format": "gadget-passages/0.1-draft",
+  "target": "Redis 7.2.12",
+  "provider": "openai",
+  "corpus_files": [
+    {
+      "file": "corpus/t_string_excerpt.c",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "sha256": "9c0da2ad07e3a6269c8e44de554838251ecb1447a2e827e64f3e2e4a75e1a190"
+    },
+    {
+      "file": "corpus/bitops_excerpt.c",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "sha256": "290f50cb6a4766843b9ede9af3a4e95681576134b4288bc6b8d453381a414cef"
+    },
+    {
+      "file": "corpus/eval_excerpt.c",
+      "source": "Redis 7.2.12 src/eval.c",
+      "sha256": "b478a3d8a73cc4591ffe92cc1e4543dba313fb7c275e7e5c8b4548be6c70a3da"
+    }
+  ],
+  "passages": [
+    {
+      "id": "P01",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "setGenericCommand – parameter list and milliseconds init",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "void setGenericCommand(client *c, int flags, robj *key, robj *val, robj *expire, int unit, robj *ok_reply, robj *abort_reply) {\n    long long milliseconds = 0; /* initialized to avoid any harmness warning */\n    int found = 0;\n    int setkey_flags = 0;",
+      "why_kept": "The `found` and `setkey_flags` state variables, plus the `flags` bitmask parameter, are the control-flow discriminators that gate conditional write vs. suppress-on-equal (NX/XX) behavior, making this the entry point for MEMORY_CELL, SELECT_ON_EQUAL, and SUPPRESS_ON_EQUAL contract candidates.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P02",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "setGenericCommand – expire branch",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "if (expire && getExpireMillisecondsOrReply(c, expire, flags, unit, &milliseconds) != C_OK) {\n        return;\n    }",
+      "why_kept": "Early-return on invalid expiry before any write occurs documents a timing/ordering dependency relevant to FIXED_SCHEDULE and ORDERED_EFFECTS contracts.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P03",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "setGenericCommand – OBJ_SET_GET flag check",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "if (flags & OBJ_SET_GET) {",
+      "why_kept": "The GET-before-SET flag creates a read-then-write composition path, a candidate for RELEASE (armed read releasing prior stored value) and Composition/Chaining behaviors.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P04",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "checkStringLength – mustObeyClient early return",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "static int checkStringLength(client *c, long long size, long long append) {\n    if (mustObeyClient(c))\n        return C_OK;\n    /* 'uint64_t' cast is there just to prevent undefined behavior on overflow */",
+      "why_kept": "The unconditional C_OK bypass for privileged clients is a security/limit departure where the size guard is suppressed, relevant to SUPPRESS_ON_EQUAL and Security-Processing taxonomy, and the overflow comment flags an arithmetic limit.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P05",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "incrDecrCommand – read-modify-write sequence",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "void incrDecrCommand(client *c, long long incr) {\n    long long value, oldvalue;\n    robj *o, *new;\n\n    o = lookupKeyWrite(c->db,c->argv[1]);\n    if (checkType(c,o,OBJ_STRING)) return;\n    if (getLongLongFromObjectOrReply(c,o,&value,NULL) != C_OK) return;\n\n    oldvalue = value;",
+      "why_kept": "Storing `oldvalue` before mutation is a classic MEMORY_CELL pattern (preserving prior state), and the sequential read→check→store→mutate order is directly relevant to ORDERED_EFFECTS and Arithmetic/Computation contracts.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P06",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "incrDecrCommand – overflow guard",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "if ((incr < 0 && oldvalue < 0 && incr < (LLONG_MIN-oldvalue)) ||",
+      "why_kept": "The signed-overflow boundary check using `LLONG_MIN` documents an arithmetic limit and a conditional branch on stored vs. incoming values, relevant to SELECT_ON_EQUAL / conditional-effect contracts and Arithmetic/Computation taxonomy.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P07",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "bitopCommand function signature and local variable declarations",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "unsigned char **src; /* Array of source strings pointers. */\n    unsigned long *len, maxlen = 0; /* Array of length of src strings,\n                                       and max len. */\n    unsigned long minlen = 0;    /* Min len among the input keys. */\n    unsigned char *res = NULL; /* Resulting string. */",
+      "why_kept": "These declarations establish the multi-source byte-array infrastructure used by BITOP (AND/OR/XOR/NOT), directly relevant to COMBINE_BITS and MEMORY_CELL contracts — `src` holds multiple stored byte cells, `res` accumulates the bitwise result, and `maxlen`/`minlen` constrain which bytes are operated on.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P08",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "bitopCommand function, opname parsing comment",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "char *opname = c->argv[1]->ptr;",
+      "why_kept": "The operation selector (`opname`) is read from client argv at runtime, indicating control-flow branching on the operation name string; relevant to SELECT_ON_EQUAL or SUPPRESS_ON_EQUAL contracts if the branch dispatch uses string equality.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P09",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "bitopCommand local variable declarations",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "robj **objects;      /* Array of source objects. */",
+      "why_kept": "The array of source robj pointers is a composition/chaining structure that feeds multiple stored key values into the bitwise combiner, directly relevant to COMBINE_BITS and MEMORY_CELL contracts.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P10",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "setbitCommand function signature and local variable declarations",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "void setbitCommand(client *c) {\n    robj *o;\n    char *err = \"bit is not an integer or out of range\";\n    uint64_t bitoffset;\n    ssize_t byte, bit;\n    int byteval, bitval;\n    long on;",
+      "why_kept": "SETBIT decomposes an offset into a `byte` index and a `bit` index within that byte, then reads `byteval` and writes a modified `bitval` back — a canonical single-bit MEMORY_CELL write pattern; `byteval`/`bitval` separation also hints at a conditional (SELECT_ON_EQUAL / SUPPRESS_ON_EQUAL) on the existing bit value.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P11",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "setbitCommand, offset validation guard",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "if (getBitOffsetFromArgument(c,c->argv[2],&bitoffset,0,0) != C_OK)\n        return;",
+      "why_kept": "Early-return on invalid offset is a limit/guard behavior that suppresses all downstream side-effects (the write never occurs), relevant to SUPPRESS_ON_EQUAL and to documenting the boundary conditions of the MEMORY_CELL write path.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P12",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "setbitCommand local variables",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "char *err = \"bit is not an integer or out of range\";",
+      "why_kept": "Documents the error/limit condition string for out-of-range bit offsets, establishing a hard boundary on the MEMORY_CELL address space accessible via SETBIT.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P13",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "bitopCommand local variable declarations",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "unsigned long op, j, numkeys;",
+      "why_kept": "The `op` variable holds the decoded operation code (AND/OR/XOR/NOT) that drives the per-byte combiner loop, and `numkeys` controls how many MEMORY_CELLs are read — both are central to the COMBINE_BITS and ORDERED_EFFECTS contracts.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P14",
+      "source": "Redis 7.2.12 src/eval.c",
+      "location": "evalCommand function body",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/eval.c",
+      "quote": "/* Explicitly feed monitor here so that lua commands appear after their\n     * script command. */\n    replicationFeedMonitors(c,server.monitors,c->db->id,c->argv,c->argc);",
+      "why_kept": "The explicit ordering comment and call establish a fixed sequencing constraint (monitor feed before Lua execution) that is relevant to ORDERED_EFFECTS and FIXED_SCHEDULE contracts, and also exposes db->id at this point in the call chain as a potential MEMORY_CELL or SELECT_ON_EQUAL candidate.",
+      "verified_file": "corpus/eval_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P15",
+      "source": "Redis 7.2.12 src/eval.c",
+      "location": "evalCommand function body",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/eval.c",
+      "quote": "if (!(c->flags & CLIENT_LUA_DEBUG))\n        evalGenericCommand(c,0);\n    else\n        evalGenericCommandWithDebugging(c,0);",
+      "why_kept": "The binary branch on CLIENT_LUA_DEBUG flag is a control-flow conditional that selects between two different execution paths based on a stored flag value, relevant to SELECT_ON_EQUAL and SUPPRESS_ON_EQUAL contracts.",
+      "verified_file": "corpus/eval_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P16",
+      "source": "Redis 7.2.12 src/eval.c",
+      "location": "evalCommand function body",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/eval.c",
+      "quote": "replicationFeedMonitors(c,server.monitors,c->db->id,c->argv,c->argc);",
+      "why_kept": "Passes c->db->id directly into replicationFeedMonitors, making the current database index a byte-width value threaded through a side-effect path, which is a candidate MEMORY_CELL storing a selector byte with downstream Communication-Bridge and I/O side-effect implications.",
+      "verified_file": "corpus/eval_excerpt.c",
+      "verified_match": "exact"
+    }
+  ]
+}

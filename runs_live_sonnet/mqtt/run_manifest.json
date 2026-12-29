@@ -1,0 +1,83 @@
+{
+  "target_id": "mqtt",
+  "display_name": "MQTT (Mosquitto 2.0.22)",
+  "timestamp_utc": "2026-12-29T22:59:40.388036+00:00",
+  "provider": "openai",
+  "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
+  "contracts_unchanged": true,
+  "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
+  "verified_passages": 53,
+  "dropped_quotes": 1,
+  "prerun_entries_sha256": "e475ec97f9c84357609238b41fd6df722157dfe809f044cc405c217151cc7e6e",
+  "postrun_entries_sha256": "d5a2c733277f76012e571d2de8a11c57b277c09a03e5be3ba501b59e759ea301",
+  "runner_server": "",
+  "runner_repetitions": 50,
+  "runner_seconds": 50.06,
+  "decision_stats": {
+    "total": 8,
+    "bound": 5,
+    "rejected": 1,
+    "deferred": 2,
+    "predictions_matched": 5,
+    "predictions_checked": 6
+  },
+  "evaluation": {
+    "ground_truth_count": 12,
+    "exact_matches": 4,
+    "bound_tp": 3,
+    "bound_fp": 0,
+    "bound_fn": 1,
+    "mismatches": [
+      {
+        "id": "MQTT-CLEAN-DISCONNECT-DISCARDS-WILL",
+        "expected": "bound",
+        "got": null
+      },
+      {
+        "id": "MQTT-TOPIC-MATCHING",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-SHARED-SUBSCRIPTION",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-DELAYED-WILL-ON-RESUME",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-DELAY-AND-EXPIRY",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-ACL-ON-WILL",
+        "expected": "deferred",
+        "got": null
+      },
+      {
+        "id": "MQTT-MAX-QUEUED-MESSAGES",
+        "expected": "deferred",
+        "got": null
+      },
+      {
+        "id": "MQTT-BRIDGE-REMAPPING",
+        "expected": "deferred",
+        "got": null
+      }
+    ],
+    "extra_candidates": [
+      "MOSQ-OE-001",
+      "MOSQ-FS-001"
+    ],
+    "bound_contracts": [
+      "MEMORY_CELL",
+      "SELECT_ON_EQUAL",
+      "SUPPRESS_ON_EQUAL"
+    ],
+    "supports_latent_ir_control_flow": true
+  }
+}

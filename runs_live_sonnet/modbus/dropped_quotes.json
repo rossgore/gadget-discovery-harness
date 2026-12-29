@@ -1,0 +1,15 @@
+{
+  "dropped": [
+    {
+      "passage": {
+        "id": "P03",
+        "source": "source: image_tables.cpp#L194-L201",
+        "location": "lines 194-195",
+        "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/plc_app/image_tables.cpp#L194-L201",
+        "quote": "// Mutex is recursive\n// PI so a holder (e.g. plugin cycle hook) can re-enter.",
+        "why_kept": "Recursive priority-inheritance mutex allows a plugin cycle hook to re-enter image_lock, creating a re-entrancy path that could affect ordering or timing guarantees relevant to FIXED_SCHEDULE and ORDERED_EFFECTS contracts."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    }
+  ]
+}

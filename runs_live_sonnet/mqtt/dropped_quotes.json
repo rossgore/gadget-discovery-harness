@@ -1,0 +1,15 @@
+{
+  "dropped": [
+    {
+      "passage": {
+        "id": "P08",
+        "source": "standard: mqtt-v3.1.1-os.html",
+        "location": "4.7.1",
+        "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+        "quote": "A subscription's Topic Filter can contain special wildcard characters, which allow you to subscribe to multiple topics at once",
+        "why_kept": "Wildcards in topic filters expand the fan-out of MEMORY_CELL reads and SELECT_ON_EQUAL triggers, relevant to understanding whether a single subscription can drain or activate multiple stored gadget cells simultaneously."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    }
+  ]
+}

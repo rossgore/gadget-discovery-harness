@@ -1,0 +1,604 @@
+{
+  "format": "gadget-passages/0.1-draft",
+  "target": "Eclipse Mosquitto 2.0.22",
+  "provider": "openai",
+  "corpus_files": [
+    {
+      "file": "corpus/src_01.txt",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "sha256": "1dbbb1b687e8a699dc7f06a65cef188ecbd745811b443b5b435b742a9585ee98"
+    },
+    {
+      "file": "corpus/src_02.txt",
+      "source": "standard: mqtt-v5.0-os.html",
+      "sha256": "247b29e8cfbccff7796a6e2df38d99eedfd6acd3a5e7f6b2c952d8bd075f86dc"
+    },
+    {
+      "file": "corpus/src_03.txt",
+      "source": "source: handle_connect.c#L121-L122",
+      "sha256": "17ba890966715128e8f62a004c17396685a9946396ec01984a5652761e59656c"
+    },
+    {
+      "file": "corpus/src_04.txt",
+      "source": "source: handle_connect.c#L193-L203",
+      "sha256": "b6057232fcac68bb55473f43aac8c74e843f36c502fee621a7eb08d440e9389e"
+    },
+    {
+      "file": "corpus/src_05.txt",
+      "source": "source: context.c#L187-L191",
+      "sha256": "bf6e3b852092be4771232858808e0d7ddd663be5376e7acffe96c19ac35800aa"
+    },
+    {
+      "file": "corpus/src_06.txt",
+      "source": "source: context.c#L193-L199",
+      "sha256": "545c98d34000b1bfc8e0a2e0582a597dba4a8f0c968105462ad8ffae06d27395"
+    },
+    {
+      "file": "corpus/src_07.txt",
+      "source": "source: retain.c#L140-L149",
+      "sha256": "781f603470ca19c0c59a1a841a2a25e135a5d44027141fb247c9d3fee6e1ddea"
+    },
+    {
+      "file": "corpus/src_08.txt",
+      "source": "source: handle_disconnect.c#L71-L77",
+      "sha256": "105f5839d08854131041d5b18bd3b3c610033698e0e40d74347d6b68399f64c9"
+    },
+    {
+      "file": "corpus/src_09.txt",
+      "source": "source: subs.c#L116-L122",
+      "sha256": "84f88ac548098282762b6477404010069e44e39935d8cfb7029c744ab05454cd"
+    },
+    {
+      "file": "corpus/src_10.txt",
+      "source": "source: will_delay.c#L82-L87",
+      "sha256": "3e5799ac374cb430961b918d52c6c53bb084329f56602ce34e4af530fc76e75c"
+    },
+    {
+      "file": "corpus/src_11.txt",
+      "source": "vendor test: 07-will-takeover.py#L60-L73",
+      "sha256": "cebddac20c8a325674d8900cb3188ac567be0c18dcb53e7a3d1cb0ea948524e0"
+    },
+    {
+      "file": "corpus/src_12.txt",
+      "source": "changelog: ChangeLog.txt#L1222-L1225",
+      "sha256": "8e998386534ba219877860415e8ceac0dbc6f192dcfe162f2df975c7355c1237"
+    },
+    {
+      "file": "corpus/src_13.txt",
+      "source": "manual: mosquitto.conf.5.xml#L678-L683",
+      "sha256": "f2aeb53d967055f374c6bb7bb60045e84deafa92110d1071dbbac9b26f421a30"
+    }
+  ],
+  "passages": [
+    {
+      "id": "P01",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "location": "3.1.2.5, [MQTT-3.1.2-8]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "The Will Message MUST be published when the Network Connection is subsequently closed unless the Will Message has been deleted by the Server on receipt of a DISCONNECT Packet",
+      "why_kept": "Models a RELEASE gadget: an armed effect (Will Message) is stored at connect time and conditionally released on connection close, suppressed only when explicitly disarmed by DISCONNECT — directly satisfying both RELEASE and SUPPRESS_ON_EQUAL contracts.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P02",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "location": "3.1.2.7, [MQTT-3.1.2-17]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "If Will Retain is set to 1, the Server MUST publish the Will Message as a retained message",
+      "why_kept": "Chains RELEASE into persistent MEMORY_CELL storage: the Will flag value (a single bit) gates whether the released message is written into the retained-message store, combining RELEASE and MEMORY_CELL contracts.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P03",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "location": "3.1.4, [MQTT-3.1.4-2]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "If the ClientId represents a Client already connected to the Server then the Server MUST disconnect the existing Client",
+      "why_kept": "Satisfies SELECT_ON_EQUAL: equality of ClientId keys triggers a forced side-effect (disconnect) on the previously stored session, making it a conditional-effect-on-equal-keys gadget.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P04",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "location": "3.3.1.3, [MQTT-3.3.1-6]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "When a new subscription is established, the last retained message, if any, on each matching topic name MUST be sent to the subscriber",
+      "why_kept": "Directly satisfies MEMORY_CELL read: a stored byte (retained message payload) is retrieved and transmitted when a matching key (topic filter) is presented, embodying a read-on-match behavior.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P05",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "location": "3.3.1.3, [MQTT-3.3.1-7]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "It SHOULD store the new QoS 0 message as the new retained message for that topic, but MAY choose to discard it at any time",
+      "why_kept": "Documents a spec-vs-implementation departure (SHOULD/MAY divergence) for MEMORY_CELL writes at QoS 0, relevant to reliability of any gadget relying on retained-message storage.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P06",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "location": "3.3.1.3, [MQTT-3.3.1-11]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "A zero byte retained message MUST NOT be stored as a retained message on the Server",
+      "why_kept": "Defines a value-dependent suppression rule for MEMORY_CELL writes: a specific byte value (0x00 payload length) suppresses storage, relevant to SUPPRESS_ON_EQUAL and to limits on the memory-cell gadget.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P07",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "location": "3.14.4, [MQTT-3.14.4-3]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "MUST discard any Will Message associated with the current connection without publishing it",
+      "why_kept": "Satisfies SUPPRESS_ON_EQUAL: a clean DISCONNECT causes the armed Will effect to be suppressed (discarded without publishing), completing the suppress-on-equal-key side of the RELEASE/SUPPRESS pair.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P08",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "location": "3.1.2.4, [MQTT-3.1.2-5]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "the Server MUST store further QoS 1 and QoS 2 messages that match any subscriptions that the client had at the time of disconnection as part of the Session state",
+      "why_kept": "Specifies persistent MEMORY_CELL accumulation across disconnects for matched keys, relevant to ORDERED_EFFECTS and FIXED_SCHEDULE contracts because messages queue in arrival order and are held until session resumption.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P09",
+      "source": "standard: mqtt-v5.0-os.html",
+      "location": "3.1.3.2.2, [MQTT-3.1.3-9]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html",
+      "quote": "If a new Network Connection to this Session is made before the Will Delay Interval has passed, the Server MUST NOT send the Will Message",
+      "why_kept": "This describes a SUPPRESS_ON_EQUAL / RELEASE-style conditional: an armed effect (Will Message dispatch) is suppressed when a matching condition (reconnection to same Session before timer expiry) occurs, directly relevant to both SUPPRESS_ON_EQUAL and RELEASE contracts.",
+      "verified_file": "corpus/src_02.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P10",
+      "source": "standard: mqtt-v5.0-os.html",
+      "location": "3.1.3.2.2, non-normative",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html",
+      "quote": "if Clean Start is 1 the Will Message is sent because the Session ends",
+      "why_kept": "Documents a conditional release path for the armed Will Message effect contingent on a stored flag value (Clean Start bit), relevant to RELEASE and MEMORY_CELL contracts as well as timing/synchronization of the effect.",
+      "verified_file": "corpus/src_02.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P11",
+      "source": "standard: mqtt-v5.0-os.html",
+      "location": "4.8.2",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html",
+      "quote": "the Server implementation is free to choose, on a message by message basis, which Session to use and what criteria it uses to make this selection",
+      "why_kept": "Documents an implementation-defined SELECT_ON_EQUAL ambiguity: when multiple Sessions could match, the broker may apply arbitrary per-message selection criteria, creating a non-deterministic control-flow branch that could be exploited or composed as a SELECT_ON_EQUAL gadget.",
+      "verified_file": "corpus/src_02.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P12",
+      "source": "source: handle_connect.c#L121-L122",
+      "location": "lines 121-122",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122",
+      "quote": "HASH_FIND(hh_id, db.contexts_by_id, context->id, strlen(context->id), found_context);\n\tif(found_context){",
+      "why_kept": "HASH_FIND performs a keyed lookup that writes a pointer into `found_context` only when the key matches, satisfying the SELECT_ON_EQUAL contract (conditional effect on equal keys) and acting as a one-cell memory store for the matched context pointer.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P13",
+      "source": "source: handle_connect.c#L121-L122",
+      "location": "lines 190-196 (excerpt lines 185-215)",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122",
+      "quote": "if(context->clean_start == true){\n\t\t\t\tsub__clean_session(found_context);\n\t\t\t}\n\t\t\tif((found_context->protocol == mosq_p_mqtt5 && found_context->session_expiry_interval == 0)\n\t\t\t\t\t|| (found_context->protocol != mosq_p_mqtt5 && found_context->clean_start == true)\n\t\t\t\t\t|| (context->clean_start == true)\n\t\t\t\t\t){",
+      "why_kept": "Multiple equality comparisons on `clean_start` and `session_expiry_interval` gate downstream effects (will transmission, session teardown), constituting a compound SELECT_ON_EQUAL / SUPPRESS_ON_EQUAL structure whose branches determine whether state is released or suppressed.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "whitespace_normalized"
+    },
+    {
+      "id": "P14",
+      "source": "source: handle_connect.c#L121-L122",
+      "location": "lines 197-199 (excerpt lines 185-215)",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122",
+      "quote": "context__send_will(found_context);\n\t\t}\n\n\t\tsession_expiry__remove(found_context);\n\t\twill_delay__remove(found_context);\n\t\twill__clear(found_context);",
+      "why_kept": "The fixed sequential ordering of `session_expiry__remove`, `will_delay__remove`, and `will__clear` after the conditional `send_will` call documents a strict ORDERED_EFFECTS dependency: will must be sent before timers are removed and before the will record is cleared, making out-of-order execution semantically destructive.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P15",
+      "source": "source: handle_connect.c#L121-L122",
+      "location": "lines 203-208 (excerpt lines 185-215)",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122",
+      "quote": "found_context->clean_start = true;\n\t\tfound_context->session_expiry_interval = 0;\n\t\tmosquitto__set_state(found_context, mosq_cs_duplicate);\n\n\t\tif(found_context->protocol == mosq_p_mqtt5){\n\t\t\tsend__disconnect(found_context, MQTT_RC_SESSION_TAKEN_OVER, NULL);\n\t\t}\n\t\tdo_disconnect(found_context, MOSQ_ERR_SUCCESS);",
+      "why_kept": "Writing `clean_start = true` and `session_expiry_interval = 0` into `found_context` immediately before disconnecting it constitutes a MEMORY_CELL write (storing fixed bytes into a struct cell) that arms a RELEASE effect (`do_disconnect`) gated by state transition to `mosq_cs_duplicate`.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P16",
+      "source": "source: handle_connect.c#L121-L122",
+      "location": "lines 203-212 (excerpt lines 185-215)",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122",
+      "quote": "mosquitto__set_state(found_context, mosq_cs_duplicate);\n\n\t\tif(found_context->protocol == mosq_p_mqtt5){\n\t\t\tsend__disconnect(found_context, MQTT_RC_SESSION_TAKEN_OVER, NULL);\n\t\t}\n\t\tdo_disconnect(found_context, MOSQ_ERR_SUCCESS);",
+      "why_kept": "State is set to `mosq_cs_duplicate` before the protocol-conditional DISCONNECT packet is sent and before `do_disconnect` fires, documenting a FIXED_SCHEDULE ordering constraint where state arming must precede the communication side-effect and final release.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P17",
+      "source": "source: handle_connect.c#L121-L122",
+      "location": "line 215 (excerpt lines 185-215)",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122",
+      "quote": "rc = acl__find_acls(context);",
+      "why_kept": "ACL lookup runs unconditionally after the duplicate-session block completes, documenting a Security-Processing step whose result is stored in `rc` for downstream use — a MEMORY_CELL candidate carrying a security-decision byte.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P18",
+      "source": "source: handle_connect.c#L193-L203",
+      "location": "lines 193-203",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L193-L203",
+      "quote": "if((found_context->protocol == mosq_p_mqtt5 && found_context->session_expiry_interval == 0)\n\t\t\t\t|| (found_context->protocol != mosq_p_mqtt5 && found_context->clean_start == true)\n\t\t\t\t|| (context->clean_start == true)\n\t\t\t\t){\n\n\t\t\tcontext__send_will(found_context);\n\t\t}",
+      "why_kept": "This three-branch conditional gates a will-message dispatch (a side-effect release) on equality/inequality checks against stored protocol and session-state fields, making it a candidate for both SELECT_ON_EQUAL and RELEASE contracts.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P19",
+      "source": "source: handle_connect.c#L193-L203",
+      "location": "lines 200-202",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L193-L203",
+      "quote": "session_expiry__remove(found_context);\n\t\twill_delay__remove(found_context);\n\t\twill__clear(found_context);",
+      "why_kept": "Three sequential destruction calls establish an ordered teardown sequence (session expiry → will-delay → will payload) relevant to ORDERED_EFFECTS and SUPPRESS_ON_EQUAL contracts, since will__clear prevents any future will delivery.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P20",
+      "source": "source: handle_connect.c#L193-L203",
+      "location": "lines 204-206 (excerpt lines 204-206)",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L193-L203",
+      "quote": "found_context->clean_start = true;\n\t\tfound_context->session_expiry_interval = 0;",
+      "why_kept": "These two assignments overwrite stored state cells in the found context immediately after will handling, functioning as a MEMORY_CELL write pair that resets the values used in the earlier conditional, relevant to both MEMORY_CELL and SUPPRESS_ON_EQUAL contracts.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P21",
+      "source": "source: handle_connect.c#L193-L203",
+      "location": "lines 185-191 (excerpt)",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L193-L203",
+      "quote": "if(context->clean_start == true){\n\t\t\tsub__clean_session(found_context);\n\t\t}",
+      "why_kept": "Subscription state is wiped from the found context only when the incoming context's clean_start flag equals true, a clear SUPPRESS_ON_EQUAL / SELECT_ON_EQUAL pattern on a boolean cell controlling a destructive side-effect.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P22",
+      "source": "source: context.c#L187-L191",
+      "location": "src/context.c lines 187 to 191",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L187-L191",
+      "quote": "if(ctxt->state != mosq_cs_disconnecting && ctxt->will){\n\t\tif(ctxt->will_delay_interval > 0){\n\t\t\twill_delay__add(ctxt);\n\t\t\treturn;\n\t\t}",
+      "why_kept": "The outer condition suppresses will delivery when state equals mosq_cs_disconnecting (SUPPRESS_ON_EQUAL candidate), while the inner branch arms a deferred will via will_delay__add and returns early, constituting a RELEASE/FIXED_SCHEDULE candidate where a stored will payload is queued for later emission contingent on a non-zero delay interval.",
+      "verified_file": "corpus/src_05.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P23",
+      "source": "source: context.c#L187-L191",
+      "location": "src/context.c line 187",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L187-L191",
+      "quote": "ctxt->state != mosq_cs_disconnecting && ctxt->will",
+      "why_kept": "The conjunction of a state inequality check with a stored will pointer acts as a guard that selects (or suppresses) will processing based on a specific state value, directly relevant to SELECT_ON_EQUAL and SUPPRESS_ON_EQUAL contracts.",
+      "verified_file": "corpus/src_05.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P24",
+      "source": "source: context.c#L187-L191",
+      "location": "src/context.c lines 188-190",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L187-L191",
+      "quote": "if(ctxt->will_delay_interval > 0){\n\t\t\twill_delay__add(ctxt);\n\t\t\treturn;\n\t\t}",
+      "why_kept": "The will_delay_interval field acts as a stored scalar (MEMORY_CELL candidate) whose non-zero value triggers will_delay__add and an early return, establishing a timing dependency (FIXED_SCHEDULE / ORDERED_EFFECTS) that defers the side-effect of will publication.",
+      "verified_file": "corpus/src_05.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P25",
+      "source": "source: context.c#L193-L199",
+      "location": "src/context.c lines 193 to 199",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L193-L199",
+      "quote": "if(mosquitto_acl_check(ctxt,\n\t\t\t\t\tctxt->will->msg.topic,\n\t\t\t\t\t(uint32_t)ctxt->will->msg.payloadlen,\n\t\t\t\t\tctxt->will->msg.payload,\n\t\t\t\t\t(uint8_t)ctxt->will->msg.qos,\n\t\t\t\t\tctxt->will->msg.retain,\n\t\t\t\t\tMOSQ_ACL_WRITE) == MOSQ_ERR_SUCCESS){",
+      "why_kept": "This is a SELECT_ON_EQUAL / SUPPRESS_ON_EQUAL candidate: the will message's ACL check compares the return value against MOSQ_ERR_SUCCESS and gates a downstream effect (will publication) only on equality, making it a conditional-effect-on-equal-keys control-flow branch; with anonymous access enabled and persistence off, the ACL check path taken here directly determines whether the stored will payload is released on disconnect.",
+      "verified_file": "corpus/src_06.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P26",
+      "source": "source: context.c#L193-L199",
+      "location": "src/context.c line 197",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L193-L199",
+      "quote": "(uint8_t)ctxt->will->msg.qos,",
+      "why_kept": "Explicit narrowing cast of the QoS field to uint8_t is a MEMORY_CELL / COMBINE_BITS candidate because it truncates the stored integer to a single byte before passing it into the ACL check, potentially masking high bits and altering the value used in any downstream bitwise or arithmetic operation.",
+      "verified_file": "corpus/src_06.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P27",
+      "source": "source: context.c#L193-L199",
+      "location": "src/context.c line 194",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L193-L199",
+      "quote": "(uint32_t)ctxt->will->msg.payloadlen,",
+      "why_kept": "Explicit widening cast of payloadlen to uint32_t documents a potential departure between the internal storage type of msg.payloadlen and the type expected by mosquitto_acl_check, relevant to timing/sizing limits and to any MEMORY_CELL analysis of how payload length is stored and forwarded.",
+      "verified_file": "corpus/src_06.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P28",
+      "source": "source: context.c#L193-L199",
+      "location": "src/context.c line 199",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L193-L199",
+      "quote": "MOSQ_ACL_WRITE) == MOSQ_ERR_SUCCESS){",
+      "why_kept": "The RELEASE contract is relevant here: the entire block is guarded by this single equality test, meaning the armed will effect (stored in ctxt->will) is released if and only if the ACL write check returns exactly MOSQ_ERR_SUCCESS, making this the release predicate for the will MEMORY_CELL.",
+      "verified_file": "corpus/src_06.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P29",
+      "source": "source: retain.c#L140-L149",
+      "location": "src/retain.c lines 140 to 149",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149",
+      "quote": "if(stored->payloadlen){\n\t\tretainhier->retained = stored;\n\t\tdb__msg_store_ref_inc(retainhier->retained);\n#ifdef WITH_SYS_TREE\n\t\tdb.retained_count++;\n#endif\n\t}else{\n\t\tretainhier->retained = NULL;\n\t\tretain__clean_empty_hierarchy(retainhier);\n\t}",
+      "why_kept": "The branch on `stored->payloadlen` implements a MEMORY_CELL write (store non-NULL pointer) vs. erase (set to NULL) pattern, where a zero-length payload acts as a delete signal — the conditional assignment of `retainhier->retained` is the core read/write gadget controlling what retained message is stored at a hierarchy node.",
+      "verified_file": "corpus/src_07.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P30",
+      "source": "source: retain.c#L140-L149",
+      "location": "src/retain.c lines 140 to 149",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149",
+      "quote": "retainhier->retained = stored;\n\t\tdb__msg_store_ref_inc(retainhier->retained);",
+      "why_kept": "The pointer assignment followed immediately by a reference-count increment on the same pointer is a RELEASE-adjacent pattern: the stored message is 'armed' into the hierarchy node and its lifetime is extended atomically, relevant to any gadget that depends on a persistent, reference-counted byte store.",
+      "verified_file": "corpus/src_07.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P31",
+      "source": "source: retain.c#L140-L149",
+      "location": "src/retain.c lines 140 to 149",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149",
+      "quote": "retainhier->retained = NULL;\n\t\tretain__clean_empty_hierarchy(retainhier);",
+      "why_kept": "Setting the retained pointer to NULL and then invoking `retain__clean_empty_hierarchy` documents a two-step ordered side-effect sequence (ORDERED_EFFECTS / SUPPRESS_ON_EQUAL candidate): a zero-payload message suppresses the retained delivery effect and triggers structural cleanup, which could interact with timing or ordering contracts.",
+      "verified_file": "corpus/src_07.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P32",
+      "source": "source: retain.c#L140-L149",
+      "location": "src/retain.c lines 140 to 149",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149",
+      "quote": "if(stored->payloadlen){",
+      "why_kept": "The sole control-flow branch is driven by a numeric equality-to-zero test on `payloadlen`, making this a SELECT_ON_EQUAL / SUPPRESS_ON_EQUAL candidate: a payload length of exactly zero selects the suppression path rather than the store path.",
+      "verified_file": "corpus/src_07.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P33",
+      "source": "source: retain.c#L140-L149",
+      "location": "src/retain.c lines 140 to 149",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149",
+      "quote": "#ifdef WITH_SYS_TREE\n\t\tdb.retained_count++;\n#endif",
+      "why_kept": "The retained_count increment is conditionally compiled only when `WITH_SYS_TREE` is defined, documenting a departure between configurations: the global counter is not updated in builds without the sys-tree feature, which is a limit/implementation-divergence relevant to any gadget relying on this counter as a timing or state signal.",
+      "verified_file": "corpus/src_07.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P34",
+      "source": "source: handle_disconnect.c#L71-L77",
+      "location": "lines 71-77",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_disconnect.c#L71-L77",
+      "quote": "if(reason_code == MQTT_RC_DISCONNECT_WITH_WILL_MSG){\n\t\tmosquitto__set_state(context, mosq_cs_disconnect_with_will);\n\t}else{\n\t\twill__clear(context);\n\t\tmosquitto__set_state(context, mosq_cs_disconnecting);\n\t}\n\tdo_disconnect(context, MOSQ_ERR_SUCCESS);",
+      "why_kept": "The branch on `reason_code == MQTT_RC_DISCONNECT_WITH_WILL_MSG` is a SELECT_ON_EQUAL pattern: equality of the reason code selects between two distinct state-transition paths, one of which suppresses the will message (SUPPRESS_ON_EQUAL via `will__clear`) and the other preserves/arms it, before unconditionally calling `do_disconnect`.",
+      "verified_file": "corpus/src_08.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P35",
+      "source": "source: handle_disconnect.c#L71-L77",
+      "location": "line 71",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_disconnect.c#L71-L77",
+      "quote": "if(reason_code == MQTT_RC_DISCONNECT_WITH_WILL_MSG){",
+      "why_kept": "Equality comparison against a named constant (`MQTT_RC_DISCONNECT_WITH_WILL_MSG`) is a canonical SELECT_ON_EQUAL control-flow discriminator whose value is externally supplied by the client, making it a potential latent gadget trigger point.",
+      "verified_file": "corpus/src_08.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P36",
+      "source": "source: handle_disconnect.c#L71-L77",
+      "location": "lines 73-74",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_disconnect.c#L71-L77",
+      "quote": "will__clear(context);\n\t\tmosquitto__set_state(context, mosq_cs_disconnecting);",
+      "why_kept": "SUPPRESS_ON_EQUAL candidate: when the reason code does NOT equal `MQTT_RC_DISCONNECT_WITH_WILL_MSG`, the will is unconditionally cleared before state transition, documenting a side-effect that is suppressed (the will firing) based on the equality check outcome.",
+      "verified_file": "corpus/src_08.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P37",
+      "source": "source: handle_disconnect.c#L71-L77",
+      "location": "line 72",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_disconnect.c#L71-L77",
+      "quote": "mosquitto__set_state(context, mosq_cs_disconnect_with_will);",
+      "why_kept": "RELEASE candidate: setting state to `mosq_cs_disconnect_with_will` arms/preserves the will message for later dispatch, acting as a deferred-effect release mechanism gated on the equality branch.",
+      "verified_file": "corpus/src_08.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P38",
+      "source": "source: handle_disconnect.c#L71-L77",
+      "location": "line 77",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_disconnect.c#L71-L77",
+      "quote": "do_disconnect(context, MOSQ_ERR_SUCCESS);",
+      "why_kept": "ORDERED_EFFECTS candidate: `do_disconnect` is called unconditionally after both branches complete, establishing a fixed sequencing constraint (state must be set before disconnect finalisation) relevant to timing/synchronization and composition/chaining analysis.",
+      "verified_file": "corpus/src_08.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P39",
+      "source": "source: subs.c#L116-L122",
+      "location": "src/subs.c lines 116 to 122",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/subs.c#L116-L122",
+      "quote": "HASH_ITER(hh, hier->shared, shared, shared_tmp){\n\t\tleaf = shared->subs;\n\t\trc2 = subs__send(leaf, topic, qos, retain, stored);\n\t\t/* Remove current from the top, add back to the bottom */\n\t\tDL_DELETE(shared->subs, leaf);\n\t\tDL_APPEND(shared->subs, leaf);",
+      "why_kept": "The DL_DELETE/DL_APPEND round-trip on each iteration implements a deterministic rotate-one ordered effect on the shared-subscription list, making the selection of the next recipient fully predictable and potentially satisfying ORDERED_EFFECTS or FIXED_SCHEDULE contracts.",
+      "verified_file": "corpus/src_09.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P40",
+      "source": "source: subs.c#L116-L122",
+      "location": "src/subs.c lines 116 to 122",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/subs.c#L116-L122",
+      "quote": "leaf = shared->subs;",
+      "why_kept": "This assignment reads the head of the doubly-linked list into a single pointer cell before any mutation, acting as a transient MEMORY_CELL that holds the chosen subscriber identity for the duration of the send-and-rotate sequence.",
+      "verified_file": "corpus/src_09.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P41",
+      "source": "source: subs.c#L116-L122",
+      "location": "src/subs.c lines 116 to 122",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/subs.c#L116-L122",
+      "quote": "rc2 = subs__send(leaf, topic, qos, retain, stored);\n\t\t/* Remove current from the top, add back to the bottom */\n\t\tDL_DELETE(shared->subs, leaf);\n\t\tDL_APPEND(shared->subs, leaf);",
+      "why_kept": "The send is performed before the list is mutated, establishing a strict causal ordering (send then rotate) that is a timing/synchronization dependency — reordering these three statements would change which subscriber receives the next message.",
+      "verified_file": "corpus/src_09.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P42",
+      "source": "source: will_delay.c#L82-L87",
+      "location": "src/will_delay.c lines 82 to 87",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/will_delay.c#L82-L87",
+      "quote": "if(item->context->will_delay_time < db.now_real_s){",
+      "why_kept": "This conditional branch is the gating predicate for will-message dispatch; it compares a stored timestamp against the current clock, making it the trigger condition relevant to FIXED_SCHEDULE and RELEASE contracts (effect fires only when the stored time has been exceeded).",
+      "verified_file": "corpus/src_10.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P43",
+      "source": "source: will_delay.c#L82-L87",
+      "location": "src/will_delay.c lines 82 to 87",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/will_delay.c#L82-L87",
+      "quote": "DL_DELETE(delay_list, item);\n\t\t\titem->context->will_delay_interval = 0;\n\t\t\titem->context->will_delay_entry = NULL;\n\t\t\tcontext__send_will(item->context);",
+      "why_kept": "This four-step sequence (remove from list, zero interval, null entry pointer, then send will) constitutes an ordered release pattern relevant to the RELEASE and ORDERED_EFFECTS contracts: state is cleared before the side-effect fires, so a re-entrant or concurrent path could observe a half-cleared context.",
+      "verified_file": "corpus/src_10.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P44",
+      "source": "source: will_delay.c#L82-L87",
+      "location": "src/will_delay.c lines 82 to 87",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/will_delay.c#L82-L87",
+      "quote": "item->context->will_delay_interval = 0;",
+      "why_kept": "Writing a zero into will_delay_interval acts as a one-bit flag clear (armed→disarmed) stored in the context struct, relevant to the MEMORY_CELL contract as a cell that holds an armed/disarmed state byte/integer.",
+      "verified_file": "corpus/src_10.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P45",
+      "source": "source: will_delay.c#L82-L87",
+      "location": "src/will_delay.c lines 82 to 87",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/will_delay.c#L82-L87",
+      "quote": "item->context->will_delay_entry = NULL;",
+      "why_kept": "Nulling the will_delay_entry pointer after removal from the list but before sending the will is a timing dependency: any code path that checks will_delay_entry for non-NULL to decide whether a will is pending will see NULL even though the will has not yet been sent, documenting a window of inconsistency.",
+      "verified_file": "corpus/src_10.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P46",
+      "source": "source: will_delay.c#L82-L87",
+      "location": "src/will_delay.c lines 82 to 87",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/will_delay.c#L82-L87",
+      "quote": "DL_FOREACH_SAFE(delay_list, item, tmp){",
+      "why_kept": "Use of DL_FOREACH_SAFE (which caches the next pointer in tmp) documents that items may be deleted during iteration, a structural limit relevant to any chaining or composition analysis of the delay list.",
+      "verified_file": "corpus/src_10.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P47",
+      "source": "vendor test: 07-will-takeover.py#L60-L73",
+      "location": "lines 60-63",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73",
+      "quote": "# Connect client with will again as a separate connection, this should\n        # take over from the previous one but only trigger a Will if we are taking\n        # over a clean session/session-expiry-interval==0 client\n        sock3 = mosq_test.do_client_connect(connect3_packet, connack3_packet, timeout=5, port=port)",
+      "why_kept": "Documents the takeover mechanism as a conditional RELEASE contract: a stored Will effect is released only when the supplanted session satisfies a specific equality/zero condition (clean_session or session-expiry-interval==0), making it a candidate RELEASE + SELECT_ON_EQUAL gadget.",
+      "verified_file": "corpus/src_11.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P48",
+      "source": "vendor test: 07-will-takeover.py#L60-L73",
+      "location": "lines 64-67",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73",
+      "quote": "        sock2.close()\n\n        if clean_session1 == True or clean_session2 == True:\n            mosq_test.expect_packet(sock1, \"publish LWT\", publish_lwt_packet)",
+      "why_kept": "Explicitly encodes the SELECT_ON_EQUAL / SUPPRESS_ON_EQUAL contract: LWT publication is conditionally suppressed or released based on a boolean equality check against stored session-state flags, with sock2.close() as the timing trigger separating arm from release.",
+      "verified_file": "corpus/src_11.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P49",
+      "source": "vendor test: 07-will-takeover.py#L60-L73",
+      "location": "lines 68-70",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73",
+      "quote": "        # Send the \"ready\" message again\n        sock3.send(publish_packet)\n        mosq_test.expect_packet(sock1, \"publish 2\", publish_packet)",
+      "why_kept": "Demonstrates a Communication-Bridge / MEMORY_CELL pattern: a byte payload stored in publish_packet is forwarded from sock3 to sock1, confirming the broker acts as a one-cell store-and-forward relay after the takeover.",
+      "verified_file": "corpus/src_11.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P50",
+      "source": "vendor test: 07-will-takeover.py#L60-L73",
+      "location": "lines 71-72",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73",
+      "quote": "        # If the helper has received a will message, then the ping test will fail\n        mosq_test.do_ping(sock1)",
+      "why_kept": "Documents a timing/sequencing dependency: the PINGREQ/PINGRESP exchange serves as an ordered side-effect sentinel (ORDERED_EFFECTS), where a spurious LWT delivery upstream would corrupt the expected state and cause observable failure at this point.",
+      "verified_file": "corpus/src_11.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P51",
+      "source": "changelog: ChangeLog.txt#L1222-L1225",
+      "location": "lines 1222-1223",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/ChangeLog.txt#L1222-L1225",
+      "quote": "Fix Will message for a persistent client incorrectly being sent when the\n  client reconnects after a clean disconnect. Closes #1273.",
+      "why_kept": "Describes a prior erroneous RELEASE-like behavior where a stored Will effect was triggered on reconnect after clean disconnect — directly relevant to RELEASE and SUPPRESS_ON_EQUAL contracts (armed effect firing or suppressing based on session state equality).",
+      "verified_file": "corpus/src_12.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P52",
+      "source": "changelog: ChangeLog.txt#L1222-L1225",
+      "location": "lines 1224-1225",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/ChangeLog.txt#L1222-L1225",
+      "quote": "Fix Will message for a persistent client not being sent on disconnect.\n  Closes #1273.",
+      "why_kept": "Documents the complementary failure mode where an armed Will effect (RELEASE contract candidate) was incorrectly suppressed on disconnect for persistent clients, indicating a conditional suppression bug tied to session state.",
+      "verified_file": "corpus/src_12.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P53",
+      "source": "manual: mosquitto.conf.5.xml#L678-L683",
+      "location": "lines 678–683",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/man/mosquitto.conf.5.xml#L678-L683",
+      "quote": "The maximum number of QoS 1 or 2 messages to hold in the\n\t\t\t\t\tqueue (per client) above those messages that are currently\n\t\t\t\t\tin flight. Defaults to 1000. Set to 0 for no maximum (not\n\t\t\t\t\trecommended). See also the\n\t\t\t\t\t<option>queue_qos0_messages</option> and\n\t\t\t\t\t<option>max_queued_bytes</option> options.",
+      "why_kept": "Describes a bounded per-client message queue (default 1000, configurable to unlimited) that holds QoS 1/2 messages above in-flight ones, directly relevant to MEMORY_CELL (stored message state per client) and FIXED_SCHEDULE / ORDERED_EFFECTS (queued ordering discipline and release when in-flight slots free).",
+      "verified_file": "corpus/src_13.txt",
+      "verified_match": "whitespace_normalized"
+    }
+  ]
+}

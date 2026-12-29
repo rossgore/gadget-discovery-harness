@@ -1,0 +1,63 @@
+{
+  "target_id": "modbus",
+  "display_name": "Modbus (OpenPLC v4.4.1)",
+  "timestamp_utc": "2026-12-29T23:03:14.230336+00:00",
+  "provider": "openai",
+  "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
+  "contracts_unchanged": true,
+  "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
+  "verified_passages": 36,
+  "dropped_quotes": 1,
+  "prerun_entries_sha256": "e0319750e2b6999b23362d977f5fa7c3991f4acad5280bc67e8df815264e389f",
+  "postrun_entries_sha256": "8c22a79b43983f68c924eb7ce2fccec3c33fc5fc5448099a3645d4f45830c69a",
+  "runner_server": "OpenPLC Runtime v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2, empty control program",
+  "runner_repetitions": 50,
+  "runner_seconds": 0.44,
+  "decision_stats": {
+    "total": 10,
+    "bound": 2,
+    "rejected": 4,
+    "deferred": 4,
+    "predictions_matched": 3,
+    "predictions_checked": 6
+  },
+  "evaluation": {
+    "ground_truth_count": 9,
+    "exact_matches": 5,
+    "bound_tp": 2,
+    "bound_fp": 0,
+    "bound_fn": 1,
+    "mismatches": [
+      {
+        "id": "MODBUS-READ-ONLY-TABLES",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MODBUS-READ-WRITE-MULTIPLE-REGISTERS",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MODBUS-ADDRESS-BOUNDS-EXCEPTION",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MODBUS-SEGMENTED-MULTIWORD-RMW",
+        "expected": "bound",
+        "got": null
+      }
+    ],
+    "extra_candidates": [
+      "OPC-OE-HR-01",
+      "OPC-SUPP-RANGE-01",
+      "OPC-REL-FC06-01",
+      "OPC-FS-SCAN-01"
+    ],
+    "bound_contracts": [
+      "MEMORY_CELL"
+    ],
+    "supports_latent_ir_control_flow": false
+  }
+}

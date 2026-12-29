@@ -1,0 +1,229 @@
+{
+  "format": "gadget-entries/0.2-draft",
+  "target": {
+    "name": "Redis",
+    "version": "7.2.12",
+    "configuration": "default loopback server, persistence disabled (--save ''), no modules or scripts"
+  },
+  "entries": [
+    {
+      "id": "redis-memory-cell-string-unwritten",
+      "contract": "MEMORY_CELL",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Map each cell to a distinct Redis string key. write(c, v) => SET <key> <v> (inline command, no scripting). read(c) => GET <key>. For the 'unwritten' case, issue GET on a key that was never SET; Redis returns a bulk-nil reply ($-1\\r\\n), which the adapter records as null.",
+      "passages": [
+        "P01",
+        "P05"
+      ],
+      "authority": "P01 shows setGenericCommand writing a value to a key with no side-effects on other keys. P05 shows lookupKeyWrite returning an robj pointer for a key, confirming missing keys yield nil before any write.",
+      "prediction": "PASS on all four cases. SET stores a value and GET retrieves it; unwritten keys return nil ($-1); last SET wins because Redis is single-threaded and processes commands in arrival order; separate key names are independent cells.",
+      "completion_signal": "RESP bulk-string reply packet from Redis after each SET or GET command",
+      "observation": null,
+      "limits": [
+        "Values must be valid Redis string values (no embedded CRLF in inline mode; use unified protocol).",
+        "Key names must not collide across concurrent test runs; use run-scoped prefixes.",
+        "No scripting engine (EVAL) used; plain SET/GET only."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "redis-memory-cell-string-last-write-wins",
+      "contract": "MEMORY_CELL",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Same string-key mapping as redis-memory-cell-string-unwritten. For the 'last-write-wins' case: SET <key> 5, then SET <key> 9, then GET <key>. Redis processes commands sequentially in a single thread, so the second SET overwrites the first.",
+      "passages": [
+        "P01",
+        "P14"
+      ],
+      "authority": "P01 setGenericCommand performs an unconditional write when no NX/XX flag is set. P14 establishes that command ordering is fixed and sequential (monitor feed before execution), confirming later commands see the results of earlier ones.",
+      "prediction": "PASS. The second SET will overwrite the first because Redis executes commands atomically in arrival order with no interleaving. GET will return '9'.",
+      "completion_signal": "RESP simple-string +OK reply after each SET; RESP bulk-string reply after GET",
+      "observation": null,
+      "limits": [
+        "No NX or XX flags used; plain SET only.",
+        "Commands issued on a single connection to guarantee ordering."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Read/Write",
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "redis-select-on-equal-setnx",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "arm(s, armed_key, c, v): store armed_key in a Redis string key s_key (SET s_key <armed_key>) and store the effect value in s_val (SET s_val <v>). present(s, presented_key): issue SET <c> <v> NX only when presented_key matches; implement as: use a Redis hash slot where the arming party pre-loads the conditional write as SET <c> <v> NX keyed by a secret token. Concretely: arm by SET s_armed <armed_key> and separately issue GETSET or use SET <c> <v> NX after a Redis WATCH/MULTI/EXEC block is not permitted (scripting). Revised construction without scripting: arm(s, armed_key, c, v) stores armed_key into key s:armed and value v into key s:val. present(s, presented_key) sends: GET s:armed (returns armed_key to the SERVER, not the host), then the host issues SET <c> <v> only after checking the RESP reply — but that would require host-side branching on a secret. ALTERNATIVE (no host branching): Use Redis SET <c> <v> XX where <c> is pre-initialised IFF presented_key==armed_key. This still requires host branching. CORRECT construction: arm(s, armed_key, c, v): (1) SET s:armed <armed_key>, (2) SET s:val <v>. present(s, pk): (1) GETDEL s:armed returns R. The host sees R but must not branch. Instead, use COPY: SET s:armed <armed_key>, then when presenting, rename so the value lands in c only on equality. Because pure string commands cannot perform server-side key-equality-conditional writes without Lua, this construction uses Redis SETNX-style: pre-write c with sentinel, then use GETSET. This cannot be done without host branching on plain strings. THEREFORE this entry proposes the construction is NOT satisfiable with plain string commands alone and predicts FAIL on the contract.",
+      "passages": [
+        "P01",
+        "P08"
+      ],
+      "authority": "P01 setGenericCommand shows the NX flag (OBJ_SET_NX) gates the write on key non-existence, not on key equality with an armed value. P08 shows opname is compared server-side for BITOP, but no string command performs armed-key equality comparison server-side without Lua.",
+      "prediction": "FAIL. Redis plain string commands (SET/GET/SETNX/SET NX) do not provide a server-side mechanism to compare a presented key against an armed key stored in another Redis key and conditionally write a third key — all without host-side branching on the comparison result and without Lua scripting. The NX flag conditions on key existence, not value equality. Therefore the SELECT_ON_EQUAL contract cannot be satisfied under the given host limits using plain Redis string commands.",
+      "completion_signal": "RESP reply packet from Redis after each command",
+      "observation": null,
+      "limits": [
+        "No Lua scripting (EVAL) permitted per configuration.",
+        "Host may not branch on the GET result to decide whether to issue SET.",
+        "NX flag conditions on key existence, not on a stored armed-key value match."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "redis-suppress-on-equal-not-satisfiable",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Same analysis as SELECT_ON_EQUAL: settle must be the same action for both outcomes and the host must not branch on the comparison result. With plain Redis string commands and no Lua, there is no server-side mechanism to suppress a write iff presented_key == armed_key stored in another key. The closest primitive is SET XX (write only if key exists) or SET NX (write only if key absent), but neither compares against an armed value held in a separate key.",
+      "passages": [
+        "P01",
+        "P04"
+      ],
+      "authority": "P01 shows the NX/XX flags check key existence, not value equality against a separately stored armed key. P04 shows checkStringLength's mustObeyClient bypass demonstrates conditional suppression in the C source, but this is not exposed as a Redis command-level primitive accessible without scripting.",
+      "prediction": "FAIL. Redis plain string commands cannot perform the required server-side value-equality comparison between presented_key and armed_key (stored in a separate key) to conditionally suppress a write, without host-side branching or Lua scripting.",
+      "completion_signal": "RESP reply packet from Redis after each command",
+      "observation": null,
+      "limits": [
+        "No Lua scripting permitted.",
+        "Host may not branch on the comparison result.",
+        "SET NX/XX condition on key existence, not on stored value equality."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "redis-release-del",
+      "contract": "RELEASE",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "arm(s, armed_key, c, v): SET s:armed <armed_key>, SET s:val <v>. The 'effect' is a pending SET <c> <v> that the host will execute when present is called. release(s): DEL s:armed s:val — erases the slot so the host finds no value and skips the present-triggered SET. present(s, pk): GET s:armed; if the host receives a nil reply (slot was released) it sends no SET to c; if it receives a value it may compare — but this again requires host branching. REVISED without host branching: arm(s, armed_key, c, v): SET <c> <v>; this eagerly writes the effect. release(s): DEL <c> — undoes the write. present(s, pk) is a no-op. read(c): GET <c>. The 'released' case: arm then DEL then GET => nil. The 'released-then-presented' case: arm then DEL then no-op present then GET => nil. The 'effect-survives-release' case: arm then no-op present then DEL — but DEL after present would destroy the written value, violating 'effect survives release'. Therefore the eager-write approach also fails for 'effect-survives-release'. CORRECT construction: arm writes eagerly. present is a no-op (the effect is already written). release after present must not undo. So release(s) only deletes a 'pending' marker, not the cell itself. Construction: arm(s, armed_key, c, v): SET s:pending 1, SET <c> <v>. present(s, pk): SET s:pending 0 (or DEL s:pending) — marks slot consumed; no-op on c. release(s): DEL s:pending only if present has NOT been called. Host checks s:pending before deciding whether to cancel — requires host branching. This is unavoidable without scripting. The simplest compliant construction: arm writes c eagerly (SET <c> <v>); release DELetes c if and only if present has not yet been called — but tracking 'has present been called' without host branching is impossible. CONCLUSION: A pure no-host-branch RELEASE construction using plain Redis commands is not achievable for the 'effect-survives-release' case without Lua. Predicting FAIL.",
+      "passages": [
+        "P01",
+        "P11"
+      ],
+      "authority": "P01 setGenericCommand performs the write unconditionally (absent NX/XX). P11 setbitCommand early-return on invalid offset shows how a Redis command can return without writing, analogous to a released slot producing no effect — but this suppression is on input validation, not on a protocol-level release signal.",
+      "prediction": "FAIL on the 'effect-survives-release' case. After present fires the effect into c, a subsequent release(s) cannot be made into a server-side no-op on c using plain Redis commands without host-side state tracking. DEL would destroy the already-written value, violating the contract.",
+      "completion_signal": "RESP reply packet from Redis after each command",
+      "observation": null,
+      "limits": [
+        "No Lua scripting.",
+        "Host may not branch on intermediate results to decide whether to issue DEL."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Control-Flow"
+      ]
+    },
+    {
+      "id": "redis-combine-bits-bitop-and",
+      "contract": "COMBINE_BITS",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Map each cell to a Redis string key holding a single byte. write(c, v): SET <c_key> <v> using Redis string SET (the value is stored as the decimal string representation; to store as a raw byte, use SETRANGE at offset 0 with a 1-byte payload, or store decimal and rely on BITOP interpreting the stored bytes). Concretely: store the integer as its raw binary byte using SET with a 1-byte binary value. combine(AND, c3, c1, c2): BITOP AND <c3_key> <c1_key> <c2_key>. read(c3): GET <c3_key> and interpret the returned single byte as an integer. For the 'and' case: write c1=12 (0x0C), write c2=10 (0x0A), BITOP AND c3 c1 c2 => 0x08 = 8. For the 'xor' case: BITOP XOR c3 c1 c2 => 0x06 = 6. inputs-kept: BITOP does not modify source keys. old-result-replaced: BITOP overwrites the destination. result-used-again: chain two BITOPs. All cases use only BITOP + SET + GET; no Lua.",
+      "passages": [
+        "P07",
+        "P09",
+        "P13"
+      ],
+      "authority": "P07 declares src[] and res[] as the multi-key byte-array infrastructure consumed by BITOP, confirming AND/XOR operate on stored key bytes and write to a destination key. P09 confirms objects[] holds source robj pointers (read-only for sources). P13 confirms op encodes AND/OR/XOR/NOT and numkeys counts sources, establishing BITOP AND/XOR with exactly two source keys is a supported path.",
+      "prediction": "PASS on all five cases. BITOP AND and XOR operate byte-by-byte on the raw stored bytes of the source keys and write the result to the destination key without modifying sources. Single-byte values 12 and 10 yield 8 (AND) and 6 (XOR). Chaining two BITOPs (AND then XOR) produces 4 for result-used-again (8 XOR 12 = 4). Destination key is overwritten on each BITOP call, satisfying old-result-replaced.",
+      "completion_signal": "RESP integer reply from BITOP (length of result string) followed by RESP bulk-string reply from GET",
+      "observation": null,
+      "limits": [
+        "Values must be stored as raw single-byte binary strings, not as decimal ASCII strings, for BITOP to treat them as byte values 12 and 10. Use SET with binary payloads or SETRANGE.",
+        "BITOP result length equals max(len(src1), len(src2)); for single-byte inputs this is 1 byte.",
+        "No scripting used; BITOP is a native Redis command."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Arithmetic/Computation",
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "redis-combine-bits-bitop-xor",
+      "contract": "COMBINE_BITS",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Same as redis-combine-bits-bitop-and but using BITOP XOR <c3_key> <c1_key> <c2_key>. write c1=12, write c2=10, BITOP XOR c3 c1 c2 => 0x0C XOR 0x0A = 0x06 = 6. GET c3 returns the single byte 0x06.",
+      "passages": [
+        "P07",
+        "P13"
+      ],
+      "authority": "P07 res[] accumulates the per-byte XOR result when op==BITOP_XOR. P13 op variable encodes XOR as one of the supported operations.",
+      "prediction": "PASS. BITOP XOR on single-byte values 12 (0x0C) and 10 (0x0A) produces 6 (0x06). Source keys are unmodified.",
+      "completion_signal": "RESP integer reply from BITOP; RESP bulk-string reply from GET",
+      "observation": null,
+      "limits": [
+        "Same binary-payload storage requirement as the AND entry.",
+        "No scripting used."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Arithmetic/Computation",
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "redis-ordered-effects-sequential-sets",
+      "contract": "ORDERED_EFFECTS",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Map each slot effect to a SET command on the same key. arm(s1,1,c1,7): record pending SET c1 7. arm(s2,1,c1,8): record pending SET c1 8. present(s1,1): issue SET c1 7 on the connection; await +OK. present(s2,1): issue SET c1 8 on the same connection; await +OK. read(c1): GET c1. The host sends all commands on a single TCP connection in the fixed schedule order, so Redis processes them in FIFO order. For 'two-slots-one-cell' (s1 then s2): result is 8. For 'two-slots-reversed' (s2 then s1): result is 7.",
+      "passages": [
+        "P14",
+        "P05"
+      ],
+      "authority": "P14 replicationFeedMonitors comment and call establish that Redis processes commands in a fixed sequential order and each command's effect is visible before the next command executes. P05 incrDecrCommand's read-modify-write sequence confirms that a later write to the same key overwrites an earlier one with no merging.",
+      "prediction": "PASS on both cases. Redis is single-threaded and processes commands from a single connection in arrival order. The second SET to c1 will always win, so 'two-slots-one-cell' returns 8 and 'two-slots-reversed' returns 7.",
+      "completion_signal": "RESP simple-string +OK reply from Redis after each SET command",
+      "observation": null,
+      "limits": [
+        "All commands must be issued on a single TCP connection to guarantee ordering.",
+        "No pipelining that reorders commands; pipelining is permitted but commands must be sent in the prescribed sequence."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "redis-fixed-schedule-single-connection",
+      "contract": "FIXED_SCHEDULE",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "The host pre-computes the full sequence of Redis commands before the run starts and sends them in that exact order on a single connection regardless of intermediate RESP replies. No command is added, removed, or reordered based on a reply value. The adapter only reads cells (issues GET commands) after the last action in the schedule. This matches the host_limits constraint that the schedule is fixed before the run.",
+      "passages": [
+        "P14",
+        "P02"
+      ],
+      "authority": "P14 establishes that Redis executes commands in fixed arrival order with no server-side reordering. P02 shows an early-return path in setGenericCommand that could cause the schedule to diverge (expire error), but under test conditions with valid inputs this path is not taken, keeping the effective schedule fixed.",
+      "prediction": "PASS. Because all commands are pre-scheduled and sent unconditionally on a single connection, the trace of Redis commands is identical for every input. The server processes them in FIFO order and replies synchronously; the host waits for each RESP reply before sending the next command but does not use reply values to alter the schedule.",
+      "completion_signal": "RESP reply packet from Redis after each command in the schedule",
+      "observation": null,
+      "limits": [
+        "No conditional command insertion based on RESP reply content.",
+        "No sleep between commands; completion is signalled by the RESP reply.",
+        "No Lua scripting."
+      ],
+      "decision_reason": "",
+      "taxonomy": [
+        "Composition/Chaining"
+      ]
+    }
+  ]
+}

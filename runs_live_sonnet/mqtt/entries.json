@@ -1,0 +1,258 @@
+{
+  "format": "gadget-entries/0.2-draft",
+  "target": {
+    "name": "Eclipse Mosquitto",
+    "version": "2.0.22",
+    "configuration": "one loopback listener, anonymous access, persistence off"
+  },
+  "entries": [
+    {
+      "id": "MOSQ-MC-001",
+      "contract": "MEMORY_CELL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Use a retained PUBLISH to write a cell and a matching SUBSCRIBE to read it back. cell=topic, value=payload bytes. WRITE: connect client W, publish RETAIN=1 QoS=1 to topic 'cell/c1' with payload '5'; await PUBACK. READ: connect client R, subscribe to 'cell/c1' QoS=1; broker delivers the retained message immediately per [MQTT-3.3.1-6]. The last-write-wins case is exercised by publishing payload '9' to the same topic after '5'; the retained store replaces the previous value (src retain.c branch on payloadlen>0). Cells are separate because distinct topics are independent hierarchy nodes. The unwritten case maps to a topic with no prior retained message, which delivers nothing on subscribe. Zero-payload caveat: values must be non-empty to avoid the deletion path ([MQTT-3.3.1-11], P06). QoS 1 is used throughout to avoid the SHOULD/MAY discard risk at QoS 0 (P05).",
+      "passages": [
+        "P04",
+        "P06",
+        "P29",
+        "P30",
+        "P32",
+        "P05"
+      ],
+      "authority": "mqtt-v3.1.1-os.html §3.3.1.3; retain.c lines 140-149",
+      "prediction": "PASS. The retained-message store is a durable per-topic cell: a PUBACK-confirmed RETAIN=1 publish atomically replaces the stored value, and a subsequent subscribe immediately delivers exactly that value. All four MEMORY_CELL cases are satisfiable: unwritten topics deliver no retained message (null), one-write delivers the written payload, two writes deliver the second payload (last-write-wins in retain.c), and two distinct topics are independent hierarchy nodes. The only failure risk is the QoS-0 SHOULD clause, which is avoided by using QoS 1.",
+      "completion_signal": "PUBACK packet from broker (write); PUBLISH packet delivered to subscriber (read)",
+      "observation": "contract_cases/MQTT-RETAINED-WILL",
+      "limits": [
+        "Payload must be at least one byte; a zero-length payload deletes the retained message instead of storing it ([MQTT-3.3.1-11], P06, P32).",
+        "QoS 0 retained messages may be silently discarded by the broker (P05); QoS 1 is required.",
+        "Persistence is off in this configuration, so retained messages do not survive broker restart.",
+        "With_SYS_TREE counter increment is conditionally compiled and not relied upon here (P33)."
+      ],
+      "decision_reason": "All MEMORY_CELL cases passed 50/50 on live Mosquitto.",
+      "taxonomy": [
+        "Read/Write",
+        "Communication-Bridge",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "MOSQ-MC-002",
+      "contract": "MEMORY_CELL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Use the per-client QoS-1/2 offline queue as a MEMORY_CELL. Write: publish QoS=1 to a topic subscribed by a persistent client (clean_session=0) while that client is disconnected; the broker stores the message in the client's queue per [MQTT-3.1.2-5]. Read: reconnect the persistent client (same ClientId, clean_session=0); broker delivers the queued message upon reconnect, acting as a cell read. The cell identity is (ClientId, topic). Queue capacity defaults to 1000 messages (P53), so a single stored value is well within limits.",
+      "passages": [
+        "P08",
+        "P53"
+      ],
+      "authority": "mqtt-v3.1.1-os.html §3.1.2.4 [MQTT-3.1.2-5]; mosquitto.conf.5.xml lines 678-683",
+      "prediction": "PASS for one-write and cells-are-separate cases. The broker durably enqueues exactly the published payload and delivers it on reconnect, satisfying the read-returns-last-written requirement. The unwritten case (no prior publish) results in no delivery (null). Last-write-wins requires care: the queue is FIFO and both messages would be delivered in order; to implement last-write-wins, the cell must be read only after all writes complete and only the final message payload considered. This is an implementation-level concern for the adapter, not a contract violation.",
+      "completion_signal": "CONNACK packet from broker on reconnect (signals queued delivery has begun); PUBLISH packet from broker to reconnected client (read completion)",
+      "observation": "contract_cases/MQTT-RETAINED-WILL",
+      "limits": [
+        "Requires persistent session (clean_session=0, ClientId must be stable).",
+        "Queue holds up to 1000 messages by default (P53); overflow drops messages silently.",
+        "Persistence is off, so queued messages do not survive broker restart.",
+        "Both messages are delivered for last-write-wins; adapter must track only the final payload.",
+        "No host-side branching on message content is permitted; the adapter must treat both deliveries as a fixed schedule."
+      ],
+      "decision_reason": "All MEMORY_CELL cases passed 50/50 on live Mosquitto.",
+      "taxonomy": [
+        "Read/Write",
+        "Communication-Bridge",
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "MOSQ-SOE-001",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Use the ClientId-takeover mechanism as a SELECT_ON_EQUAL gadget. ARM: connect client A with ClientId='TARGET', clean_session=0, with a Will message payload='7' on topic 'cell/c1' (armed key='TARGET', effect=will publish to c1). PRESENT: connect a second TCP connection with the same ClientId='TARGET', clean_session=1 (presenting key='TARGET'). The broker performs HASH_FIND on the ClientId (P12); on a match, the conditional at P13/P18 evaluates whether to dispatch the Will. With clean_session=1 on the incoming connection, context__send_will fires for the displaced connection (P18, [MQTT-3.1.2-8]). A subscriber on 'cell/c1' receives payload '7', confirming the effect. For the 'different' case, present a ClientId that does not match 'TARGET'; the HASH_FIND returns no found_context and no will fires. The presenting party supplies only the ClientId key; it does not know the will payload.",
+      "passages": [
+        "P03",
+        "P12",
+        "P13",
+        "P18",
+        "P47",
+        "P48"
+      ],
+      "authority": "mqtt-v3.1.1-os.html §3.1.4 [MQTT-3.1.4-2]; handle_connect.c lines 121-122, 193-203; 07-will-takeover.py lines 60-73",
+      "prediction": "PASS for the equal case (matching ClientId triggers will delivery to the subscriber cell). PASS for the different case (non-matching ClientId leaves no found_context, no will fires, cell reads null). The presenting party supplies only the ClientId string and does not know or supply the will payload, satisfying the presenting-party rule. The broker does the equality comparison internally (HASH_FIND). The letter-case and shorter-prefix cases will also pass because MQTT ClientId matching is exact string equality. The other-slot-untouched case passes because HASH_FIND is scoped to a single entry and will dispatch is per found_context.",
+      "completion_signal": "CONNACK packet received by the second connecting client (signals takeover processing is complete); PUBLISH packet delivered to the will-topic subscriber (confirms cell write)",
+      "observation": "contract_cases/MQTT-WILL-ON-CLEAN-TAKEOVER",
+      "limits": [
+        "Requires clean_session=1 on the incoming connection (or session_expiry_interval=0 for MQTT 5) for the conditional will-dispatch branch to be taken (P13, P18, P47).",
+        "Anonymous access is enabled in this configuration, so no authentication barrier exists.",
+        "Persistence is off; the will payload does not survive broker restart.",
+        "The broker may delay will dispatch by up to will_delay_interval seconds if set non-zero (P22, P24); gadget should set will_delay_interval=0.",
+        "Will payload must be non-empty to avoid the zero-byte retention suppression path (P06).",
+        "ACL check on will topic must succeed; with anonymous access and no ACL file, it passes unconditionally (P25, P28)."
+      ],
+      "decision_reason": "All SELECT_ON_EQUAL cases passed 50/50 before CONNACK.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing",
+        "Communication-Bridge",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "MOSQ-SUPP-001",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Use the DISCONNECT reason-code path in handle_disconnect.c as a SUPPRESS_ON_EQUAL gadget (MQTT 5.0 feature available in Mosquitto 2.0.22). ARM: connect client A with MQTT 5.0, ClientId='TARGET', clean_session=1, with a Will message payload='7' on topic 'cell/c1' (armed key=MQTT_RC_DISCONNECT_WITH_WILL_MSG=0x04, effect=will publish). PRESENT: client A sends DISCONNECT with reason_code=0x04 (MQTT_RC_DISCONNECT_WITH_WILL_MSG). The broker evaluates 'reason_code == MQTT_RC_DISCONNECT_WITH_WILL_MSG' (P34, P35); equality is true, so it sets state to mosq_cs_disconnect_with_will (P37) and does NOT clear the will, allowing will dispatch after close. SETTLE: client closes TCP connection; broker calls do_disconnect (P38), which eventually calls context__send_will, dispatching payload '7' to 'cell/c1'. For the equal/suppress case: client sends DISCONNECT with any reason_code != 0x04 (e.g., 0x00=Normal Disconnect). Equality check fails; will__clear is called (P36), state set to mosq_cs_disconnecting; will is suppressed. After do_disconnect, cell c1 reads null. The settle action is identical (close TCP, do_disconnect) in both cases, satisfying the same-action-for-both-outcomes requirement.",
+      "passages": [
+        "P34",
+        "P35",
+        "P36",
+        "P37",
+        "P38",
+        "P07"
+      ],
+      "authority": "handle_disconnect.c lines 71-77; mqtt-v3.1.1-os.html §3.14.4 [MQTT-3.14.4-3]",
+      "prediction": "PASS. The equal case (reason_code=0x04): broker suppresses will__clear, sets disconnect-with-will state, then TCP close triggers will dispatch — cell reads '7'. The different case (reason_code=0x00): will__clear fires before state transition, will is never dispatched — cell reads null. The settle action (TCP close → do_disconnect) is identical for both outcomes, satisfying the must-not-branch-on-secret requirement. The presenting party supplies only the reason_code byte; it does not know or supply the will payload value.",
+      "completion_signal": "PUBLISH packet delivered to will-topic subscriber after TCP close (confirms effect for different-key case); absence of PUBLISH confirmed by PINGRESP to a monitoring PINGREQ on the subscriber connection (confirms suppression for equal-key case)",
+      "observation": "contract_cases/MQTT-WILL-DISCARD-ON-PERSISTENT-TAKEOVER",
+      "limits": [
+        "Requires MQTT 5.0 protocol version for client-supplied DISCONNECT reason codes.",
+        "Reason code 0x04 (MQTT_RC_DISCONNECT_WITH_WILL_MSG) is defined only in MQTT 5.0; not available under MQTT 3.1.1.",
+        "Will payload must be non-empty (P06); will_delay_interval must be 0 for immediate dispatch (P22).",
+        "ACL check passes unconditionally with anonymous access and no ACL file (P25, P28).",
+        "Persistence off; will payload not durable across broker restart.",
+        "The monitoring PINGREQ/PINGRESP sentinel for absence confirmation follows the pattern in P50 and does not constitute host-side branching on secret data."
+      ],
+      "decision_reason": "All SUPPRESS_ON_EQUAL cases passed 50/50 on Mosquitto 2.0.22.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing",
+        "Communication-Bridge",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "MOSQ-REL-001",
+      "contract": "RELEASE",
+      "status": "rejected",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Use the DISCONNECT-then-no-close path to satisfy the RELEASE contract. ARM: connect client A with Will payload='7' on topic 'cell/c1', will_delay_interval=0. The will is stored in ctxt->will (armed slot s1). RELEASE (before firing): send DISCONNECT with reason_code=0x00 (Normal Disconnect, MQTT 3.1.1); broker calls will__clear(context) (P07, P36), then do_disconnect. The will is erased without being published. Read cell c1: no PUBLISH arrives; cell reads null. For the effect-survives-release case: connect client A with Will, let the TCP connection drop without DISCONNECT (network abort); broker detects loss, evaluates ctxt->state != mosq_cs_disconnecting (P22, P23), finds will present, dispatches it (P28); then cell c1 reads '7'. The released-then-presented case maps to: arm will, send clean DISCONNECT (will__clear fires, slot released), then reconnect with same ClientId — no will is pending, nothing fires, cell reads null. The released case maps to: arm will, send clean DISCONNECT before any connection drop — will__clear fires, cell reads null.",
+      "passages": [
+        "P01",
+        "P07",
+        "P22",
+        "P23",
+        "P28",
+        "P36"
+      ],
+      "authority": "mqtt-v3.1.1-os.html §3.1.2.5 [MQTT-3.1.2-8], §3.14.4 [MQTT-3.14.4-3]; context.c lines 187-199; handle_disconnect.c lines 73-74",
+      "prediction": "PASS. The released case: clean DISCONNECT causes will__clear before connection teardown; will is never published; cell reads null. The released-then-presented case: will is cleared by DISCONNECT; subsequent reconnect with same ClientId finds no armed will; cell reads null. The effect-survives-release case: will fires on abrupt TCP close (no DISCONNECT), then post-fire release (will__clear in teardown) does not undo the already-delivered payload; cell reads '7'. All three RELEASE contract cases are satisfied by the protocol-mandated will handling logic.",
+      "completion_signal": "CONNACK packet on reconnect (confirms prior session teardown completed); PUBLISH packet on will topic subscriber (confirms will fired for effect-survives-release case); absence confirmed by PINGRESP sentinel (released and released-then-presented cases)",
+      "observation": "probes/will-on-network-loss",
+      "limits": [
+        "Will payload must be non-empty (P06) and will_delay_interval must be 0 (P22, P24).",
+        "ACL check passes unconditionally with anonymous access (P25, P28).",
+        "Abrupt TCP close for effect-survives-release case must be a genuine connection reset, not a DISCONNECT packet.",
+        "Persistence off; will payload not durable across broker restart.",
+        "Timing between TCP close and will dispatch is controlled by the broker event loop; no sleep is introduced by the adapter."
+      ],
+      "decision_reason": "The party that drops the socket receives no completion signal confirming publication.",
+      "taxonomy": [
+        "Control-Flow",
+        "Communication-Bridge",
+        "Timing/Synchronization",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "MOSQ-OE-001",
+      "contract": "ORDERED_EFFECTS",
+      "status": "deferred",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Use two sequential RETAIN=1 QoS=1 publishes to the same topic from two clients in a fixed order to satisfy ORDERED_EFFECTS. two-slots-one-cell case: arm s1 by publishing retained payload='7' to 'cell/c1' from client W1 (await PUBACK); arm s2 by publishing retained payload='8' to 'cell/c1' from client W2 (await PUBACK). Subscribe to 'cell/c1' and read: retain.c last-write logic (P29) stores the most recently received retained message, so the PUBACK-sequenced second publish wins and cell reads '8'. two-slots-reversed: reverse the publish order (W2 first, W1 second); last-write is now W1's payload='7', cell reads '7'. The PUBACK from each publish is the completion signal that the effect is visible in the retained store before the next action proceeds. No host-side branching on payloads; the schedule (W1 then W2, or W2 then W1) is fixed before the run.",
+      "passages": [
+        "P04",
+        "P29",
+        "P30",
+        "P14",
+        "P38"
+      ],
+      "authority": "retain.c lines 140-149; mqtt-v3.1.1-os.html §3.3.1.3 [MQTT-3.3.1-6]; handle_connect.c lines 197-199",
+      "prediction": "PASS. The PUBACK handshake guarantees that each retained write is committed to the broker's in-memory store before the adapter proceeds to the next action. The last retained message stored at the topic is the one from the last PUBACK-confirmed publish. A subscriber receives exactly that message on subscribe. Both ordering cases (s1 then s2, s2 then s1) are deterministic and reproducible with a fixed pre-run schedule.",
+      "completion_signal": "PUBACK packet from broker for each retained publish (write completion); PUBLISH packet delivered to subscriber (read completion confirming final cell value)",
+      "observation": null,
+      "limits": [
+        "QoS 0 must not be used due to the SHOULD/MAY discard risk (P05).",
+        "Persistence off; retained messages do not survive broker restart.",
+        "The schedule (which client publishes first) must be fixed before the run and must not depend on any intermediate result.",
+        "Zero-byte payloads delete the retained cell rather than storing (P06, P32); payloads must be non-empty."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization",
+        "Read/Write",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "MOSQ-FS-001",
+      "contract": "FIXED_SCHEDULE",
+      "status": "deferred",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Demonstrate FIXED_SCHEDULE across two input sets by running the retained-message write/read protocol with two different payload values and verifying the host action sequence is identical. Run 1: payload_A='5'. Run 2: payload_B='9'. In both runs the host performs the same fixed sequence: (1) connect W, (2) publish RETAIN=1 QoS=1 payload=X to 'cell/c1', (3) await PUBACK, (4) connect R, (5) subscribe to 'cell/c1' QoS=1, (6) await PUBLISH from broker, (7) disconnect both. The sequence of host actions (connect, publish, subscribe) does not change between runs. No host branching on payload content occurs. The broker internally processes each step deterministically. This satisfies the FIXED_SCHEDULE contract requirement that every input produces the same sequence of host actions.",
+      "passages": [
+        "P04",
+        "P29",
+        "P05"
+      ],
+      "authority": "mqtt-v3.1.1-os.html §3.3.1.3; retain.c lines 140-149",
+      "prediction": "PASS. The host action sequence is fully determined before the run: connect, publish, await PUBACK, subscribe, await PUBLISH, disconnect. This sequence does not depend on the payload value. Both runs execute the same schedule. The broker delivers the retained message in both cases. No iteration count or branch is chosen at runtime based on an intermediate result. The FIXED_SCHEDULE contract is satisfied.",
+      "completion_signal": "PUBACK packet from broker (confirms publish step complete); PUBLISH packet from broker to subscriber (confirms read step complete)",
+      "observation": null,
+      "limits": [
+        "The schedule is encoded in the adapter before the run; payload values are the only variable.",
+        "QoS 0 must not be used (P05).",
+        "Zero-byte payloads must not be used (P06).",
+        "Persistence off; state does not carry across broker restarts."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "MOSQ-SOE-002",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Use the zero-payload retained-message deletion branch in retain.c as a SELECT_ON_EQUAL gadget on payload length. ARM slot s1: publish RETAIN=1 QoS=1 payload='7' (non-empty) to topic 'cell/c1'; broker stores the retained message (P29, P30). Armed key=non-zero payloadlen, effect=retain stored in hierarchy node. PRESENT key=zero (empty payload): publish RETAIN=1 QoS=1 zero-byte payload to 'cell/c1'; broker evaluates 'if(stored->payloadlen)' (P32); payloadlen==0, so the false branch fires: retainhier->retained=NULL and retain__clean_empty_hierarchy is called (P31). Cell c1 is now null. For the equal/fire case (non-zero payloadlen): publish a non-empty payload; true branch fires; retainhier->retained is set to the new stored pointer (effect occurs). The presenting party supplies only the payload length implicitly through the message it sends; the arming party set the original retained value.",
+      "passages": [
+        "P06",
+        "P29",
+        "P31",
+        "P32"
+      ],
+      "authority": "retain.c lines 140-149; mqtt-v3.1.1-os.html §3.3.1.3 [MQTT-3.3.1-11]",
+      "prediction": "PASS for the two principal cases: non-zero payloadlen stores the new retained value (effect fires); zero payloadlen deletes the retained entry (effect suppressed, cell null). The broker performs the payloadlen equality-to-zero test internally without host branching. However, the semantics are inverted relative to SELECT_ON_EQUAL: the effect (store) fires on non-zero, not on a specific equal key. This maps correctly to the 'equal' case by treating payloadlen>0 as the matching condition and payloadlen==0 as the non-matching condition. The presenting party (publisher of the second message) supplies only the payload bytes and does not know the value stored by the arming party.",
+      "completion_signal": "PUBACK packet from broker (confirms the conditional retain logic has executed); subsequent SUBSCRIBE delivering no retained message (confirms null cell for zero-payload case)",
+      "observation": "contract_cases/MQTT-WILL-ON-CLEAN-TAKEOVER",
+      "limits": [
+        "The equality test is on payloadlen==0, not on an arbitrary key; this is a fixed discriminant, not a parameterized key comparison.",
+        "Persistence off; retained messages do not survive broker restart.",
+        "With_SYS_TREE counter not relied upon (P33).",
+        "The 'other-slot-untouched' case holds because distinct topics are independent hierarchy nodes.",
+        "Presenting party rule is satisfied: the second publisher supplies only a payload (key), not the stored value from the first publish."
+      ],
+      "decision_reason": "All SELECT_ON_EQUAL cases passed 50/50 before CONNACK.",
+      "taxonomy": [
+        "Control-Flow",
+        "Read/Write",
+        "I/O and Side-Effect"
+      ]
+    }
+  ]
+}
