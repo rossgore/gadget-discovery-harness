@@ -1,0 +1,18 @@
+# Source: vendor test: 07-will-takeover.py#L60-L73
+# URL: https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73
+
+[test/broker/07-will-takeover.py lines 60 to 73]
+        # Connect client with will again as a separate connection, this should
+        # take over from the previous one but only trigger a Will if we are taking
+        # over a clean session/session-expiry-interval==0 client
+        sock3 = mosq_test.do_client_connect(connect3_packet, connack3_packet, timeout=5, port=port)
+        sock2.close()
+
+        if clean_session1 == True or clean_session2 == True:
+            mosq_test.expect_packet(sock1, "publish LWT", publish_lwt_packet)
+
+        # Send the "ready" message again
+        sock3.send(publish_packet)
+        mosq_test.expect_packet(sock1, "publish 2", publish_packet)
+        # If the helper has received a will message, then the ping test will fail
+        mosq_test.do_ping(sock1)

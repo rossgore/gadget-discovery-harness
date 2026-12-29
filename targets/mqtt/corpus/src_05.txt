@@ -1,0 +1,9 @@
+# Source: source: context.c#L187-L191
+# URL: https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L187-L191
+
+[src/context.c lines 187 to 191]
+	if(ctxt->state != mosq_cs_disconnecting && ctxt->will){
+		if(ctxt->will_delay_interval > 0){
+			will_delay__add(ctxt);
+			return;
+		}

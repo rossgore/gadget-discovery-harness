@@ -1,0 +1,38 @@
+{
+  "target_id": "redis",
+  "display_name": "Redis 7.2.12",
+  "timestamp_utc": "2026-12-29T14:53:29.422932+00:00",
+  "provider": "replay",
+  "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
+  "contracts_unchanged": true,
+  "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
+  "verified_passages": 6,
+  "dropped_quotes": 0,
+  "prerun_entries_sha256": "99ffa9e68fb6ec7c68221c747f206034c36760c9c5be17271821008a2df5fee0",
+  "postrun_entries_sha256": "4d526b28833d876983df4f8648e73ea7802dc8c777811f66b738a5922c052b3f",
+  "runner_server": "Redis 7.2.12",
+  "runner_repetitions": 50,
+  "runner_seconds": 0.31,
+  "decision_stats": {
+    "total": 6,
+    "bound": 3,
+    "rejected": 3,
+    "deferred": 0,
+    "predictions_matched": 6,
+    "predictions_checked": 6
+  },
+  "evaluation": {
+    "ground_truth_count": 6,
+    "exact_matches": 6,
+    "bound_tp": 3,
+    "bound_fp": 0,
+    "bound_fn": 0,
+    "mismatches": [],
+    "extra_candidates": [],
+    "bound_contracts": [
+      "COMBINE_BITS",
+      "MEMORY_CELL"
+    ],
+    "supports_latent_ir_control_flow": true
+  }
+}

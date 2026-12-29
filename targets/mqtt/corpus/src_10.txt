@@ -1,0 +1,10 @@
+# Source: source: will_delay.c#L82-L87
+# URL: https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/will_delay.c#L82-L87
+
+[src/will_delay.c lines 82 to 87]
+	DL_FOREACH_SAFE(delay_list, item, tmp){
+		if(item->context->will_delay_time < db.now_real_s){
+			DL_DELETE(delay_list, item);
+			item->context->will_delay_interval = 0;
+			item->context->will_delay_entry = NULL;
+			context__send_will(item->context);

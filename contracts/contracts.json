@@ -1,0 +1,747 @@
+{
+  "format": "gadget-contract/0.2-draft",
+  "purpose": "What a target must do to supply one step of a Latent IR program. No domain terms appear in this file.",
+  "vocabulary": {
+    "slot": "One prepared use of a gadget.",
+    "key": "A value to be compared. The target does the comparing.",
+    "cell": "A place whose value can be read later.",
+    "arm": "Prepare a slot with a key and an effect on a cell.",
+    "present": "Offer a key to a slot. The party that presents does not learn the armed key, and does not know or supply the value of the effect.",
+    "settle": "Close out a slot the same way for every input, without looking at what happened.",
+    "release": "Withdraw an armed slot.",
+    "write": "Set a cell.",
+    "read": "Look at a cell. Host code does this only after the last action.",
+    "complete": "The target signals that an action has finished. An adapter must name that signal. A sleep is not a signal.",
+    "combine": "Ask the target to compute AND or XOR on two cells and store the result in a third."
+  },
+  "host_limits": {
+    "may": [
+      "start the target",
+      "give each party its own inputs",
+      "send a schedule fixed before the run",
+      "wait for completion signals",
+      "read cells after the last action"
+    ],
+    "may_not": [
+      "compare values owned by different parties",
+      "choose the next action from an intermediate result",
+      "decide how many iterations run",
+      "sleep to make a result appear",
+      "install a script, plugin or handler that does the work"
+    ]
+  },
+  "contracts": [
+    {
+      "id": "MEMORY_CELL",
+      "level": "gadget",
+      "statement": "A read returns the last value written to that cell.",
+      "must_not_change": "Other cells.",
+      "latent_ir_need": [
+        "Store",
+        "Load"
+      ],
+      "cases": [
+        {
+          "id": "unwritten",
+          "steps": [
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": null
+          }
+        },
+        {
+          "id": "one-write",
+          "steps": [
+            [
+              "write",
+              "c1",
+              "5"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": "5"
+          }
+        },
+        {
+          "id": "last-write-wins",
+          "steps": [
+            [
+              "write",
+              "c1",
+              "5"
+            ],
+            [
+              "write",
+              "c1",
+              "9"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": "9"
+          }
+        },
+        {
+          "id": "cells-are-separate",
+          "steps": [
+            [
+              "write",
+              "c1",
+              "5"
+            ],
+            [
+              "write",
+              "c2",
+              "7"
+            ],
+            [
+              "read",
+              "c1"
+            ],
+            [
+              "read",
+              "c2"
+            ]
+          ],
+          "expect": {
+            "c1": "5",
+            "c2": "7"
+          }
+        }
+      ],
+      "taxonomy": {
+        "capability": "memory",
+        "where_to_look_first": [
+          "Read/Write"
+        ]
+      }
+    },
+    {
+      "id": "SELECT_ON_EQUAL",
+      "level": "gadget",
+      "statement": "An armed effect happens if and only if the presented key equals the armed key.",
+      "must_not_change": "Other slots, and the target cell when the keys differ.",
+      "latent_ir_need": [
+        "Branch",
+        "Loop",
+        "Fail"
+      ],
+      "cases": [
+        {
+          "id": "equal",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "101",
+              "c1",
+              "7"
+            ],
+            [
+              "present",
+              "s1",
+              "101"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": "7"
+          }
+        },
+        {
+          "id": "different",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "101",
+              "c1",
+              "7"
+            ],
+            [
+              "present",
+              "s1",
+              "100"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": null
+          }
+        },
+        {
+          "id": "shorter-prefix",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "101",
+              "c1",
+              "7"
+            ],
+            [
+              "present",
+              "s1",
+              "10"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": null
+          }
+        },
+        {
+          "id": "letter-case",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "a",
+              "c1",
+              "7"
+            ],
+            [
+              "present",
+              "s1",
+              "A"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": null
+          }
+        },
+        {
+          "id": "other-slot-untouched",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "1",
+              "c1",
+              "7"
+            ],
+            [
+              "arm",
+              "s2",
+              "1",
+              "c2",
+              "8"
+            ],
+            [
+              "present",
+              "s1",
+              "1"
+            ],
+            [
+              "read",
+              "c1"
+            ],
+            [
+              "read",
+              "c2"
+            ]
+          ],
+          "expect": {
+            "c1": "7",
+            "c2": null
+          }
+        }
+      ],
+      "taxonomy": {
+        "capability": "conditionals",
+        "where_to_look_first": [
+          "Control-Flow",
+          "Security-Processing"
+        ]
+      }
+    },
+    {
+      "id": "SUPPRESS_ON_EQUAL",
+      "level": "gadget",
+      "statement": "After settle, an armed effect has happened if and only if the presented key differs from the armed key.",
+      "must_not_change": "Other slots. Settle must be the same action for both outcomes.",
+      "latent_ir_need": [
+        "Branch with a not-equal test"
+      ],
+      "cases": [
+        {
+          "id": "equal",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "101",
+              "c1",
+              "7"
+            ],
+            [
+              "present",
+              "s1",
+              "101"
+            ],
+            [
+              "settle",
+              "s1",
+              "101"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": null
+          }
+        },
+        {
+          "id": "different",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "101",
+              "c1",
+              "7"
+            ],
+            [
+              "present",
+              "s1",
+              "100"
+            ],
+            [
+              "settle",
+              "s1",
+              "101"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": "7"
+          }
+        }
+      ],
+      "taxonomy": {
+        "capability": "conditionals",
+        "where_to_look_first": [
+          "Control-Flow",
+          "Security-Processing"
+        ]
+      }
+    },
+    {
+      "id": "RELEASE",
+      "level": "gadget",
+      "statement": "A released slot has no effect, then or later. Releasing a slot that already took effect does not undo it.",
+      "must_not_change": "Cells.",
+      "latent_ir_need": [
+        "Unselected Branch arm"
+      ],
+      "cases": [
+        {
+          "id": "released",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "1",
+              "c1",
+              "7"
+            ],
+            [
+              "release",
+              "s1"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": null
+          }
+        },
+        {
+          "id": "released-then-presented",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "1",
+              "c1",
+              "7"
+            ],
+            [
+              "release",
+              "s1"
+            ],
+            [
+              "present",
+              "s1",
+              "1"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": null
+          }
+        },
+        {
+          "id": "effect-survives-release",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "1",
+              "c1",
+              "7"
+            ],
+            [
+              "present",
+              "s1",
+              "1"
+            ],
+            [
+              "release",
+              "s1"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": "7"
+          }
+        }
+      ],
+      "taxonomy": {
+        "capability": "conditionals",
+        "where_to_look_first": [
+          "Control-Flow"
+        ]
+      }
+    },
+    {
+      "id": "COMBINE_BITS",
+      "level": "gadget",
+      "statement": "The target computes a bitwise operation on stored values and stores the result.",
+      "must_not_change": "The inputs.",
+      "latent_ir_need": [
+        "BinOp"
+      ],
+      "cases": [
+        {
+          "id": "and",
+          "steps": [
+            [
+              "write",
+              "c1",
+              "12"
+            ],
+            [
+              "write",
+              "c2",
+              "10"
+            ],
+            [
+              "combine",
+              "AND",
+              "c3",
+              "c1",
+              "c2"
+            ],
+            [
+              "read",
+              "c3"
+            ]
+          ],
+          "expect": {
+            "c3": "8"
+          }
+        },
+        {
+          "id": "xor",
+          "steps": [
+            [
+              "write",
+              "c1",
+              "12"
+            ],
+            [
+              "write",
+              "c2",
+              "10"
+            ],
+            [
+              "combine",
+              "XOR",
+              "c3",
+              "c1",
+              "c2"
+            ],
+            [
+              "read",
+              "c3"
+            ]
+          ],
+          "expect": {
+            "c3": "6"
+          }
+        },
+        {
+          "id": "inputs-kept",
+          "steps": [
+            [
+              "write",
+              "c1",
+              "12"
+            ],
+            [
+              "write",
+              "c2",
+              "10"
+            ],
+            [
+              "combine",
+              "AND",
+              "c3",
+              "c1",
+              "c2"
+            ],
+            [
+              "read",
+              "c1"
+            ],
+            [
+              "read",
+              "c2"
+            ]
+          ],
+          "expect": {
+            "c1": "12",
+            "c2": "10"
+          }
+        },
+        {
+          "id": "old-result-replaced",
+          "steps": [
+            [
+              "write",
+              "c1",
+              "12"
+            ],
+            [
+              "write",
+              "c2",
+              "10"
+            ],
+            [
+              "write",
+              "c3",
+              "255"
+            ],
+            [
+              "combine",
+              "AND",
+              "c3",
+              "c1",
+              "c2"
+            ],
+            [
+              "read",
+              "c3"
+            ]
+          ],
+          "expect": {
+            "c3": "8"
+          }
+        },
+        {
+          "id": "result-used-again",
+          "steps": [
+            [
+              "write",
+              "c1",
+              "12"
+            ],
+            [
+              "write",
+              "c2",
+              "10"
+            ],
+            [
+              "combine",
+              "AND",
+              "c3",
+              "c1",
+              "c2"
+            ],
+            [
+              "combine",
+              "XOR",
+              "c4",
+              "c3",
+              "c1"
+            ],
+            [
+              "read",
+              "c4"
+            ]
+          ],
+          "expect": {
+            "c4": "4"
+          }
+        }
+      ],
+      "note": "Written from the Redis backend, which uses AND and XOR. Cells hold one byte in these cases. No MQTT candidate is proposed. In the MQTT backend the coordinator handles arithmetic by building tables during lowering.",
+      "taxonomy": {
+        "capability": "arithmetic",
+        "where_to_look_first": [
+          "Arithmetic/Computation"
+        ]
+      }
+    },
+    {
+      "id": "ORDERED_EFFECTS",
+      "level": "composition",
+      "statement": "When an action completes, its effect is already visible. When two effects reach the same cell, the later action wins.",
+      "must_not_change": "Earlier effects on other cells.",
+      "latent_ir_need": [
+        "Statement order",
+        "Writes before Fail survive"
+      ],
+      "cases": [
+        {
+          "id": "two-slots-one-cell",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "1",
+              "c1",
+              "7"
+            ],
+            [
+              "arm",
+              "s2",
+              "1",
+              "c1",
+              "8"
+            ],
+            [
+              "present",
+              "s1",
+              "1"
+            ],
+            [
+              "present",
+              "s2",
+              "1"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": "8"
+          }
+        },
+        {
+          "id": "two-slots-reversed",
+          "steps": [
+            [
+              "arm",
+              "s1",
+              "1",
+              "c1",
+              "7"
+            ],
+            [
+              "arm",
+              "s2",
+              "1",
+              "c1",
+              "8"
+            ],
+            [
+              "present",
+              "s2",
+              "1"
+            ],
+            [
+              "present",
+              "s1",
+              "1"
+            ],
+            [
+              "read",
+              "c1"
+            ]
+          ],
+          "expect": {
+            "c1": "7"
+          }
+        }
+      ],
+      "taxonomy": {
+        "capability": "none, a rule on how gadgets combine",
+        "where_to_look_first": [
+          "Composition/Chaining",
+          "Timing/Synchronization"
+        ]
+      }
+    },
+    {
+      "id": "FIXED_SCHEDULE",
+      "level": "composition",
+      "statement": "Every input produces the same sequence of host actions. Host limits hold for the whole run.",
+      "must_not_change": "The schedule.",
+      "latent_ir_need": [
+        "Branch and Loop decided by the target"
+      ],
+      "cases": [],
+      "note": "Checked on whole programs by comparing traces across inputs. The MQTT acceptance suite already does this.",
+      "taxonomy": {
+        "capability": "none, a rule on the host",
+        "where_to_look_first": [
+          "Composition/Chaining"
+        ]
+      }
+    }
+  ],
+  "roles": {
+    "arming party": "Holds the armed key and the value of the effect.",
+    "presenting party": "Holds only the key it presents. A construction in which it must supply the value does not meet SELECT_ON_EQUAL or SUPPRESS_ON_EQUAL."
+  }
+}

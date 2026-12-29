@@ -1,0 +1,24 @@
+# Source: source: simple_modbus.py#L845-L864
+# URL: https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864
+
+[core/src/drivers/plugins/python/modbus_slave/simple_modbus.py, lines 845 to 864]
+        """Set holding register values to appropriate OpenPLC buffer based on address segmentation.
+
+        Note: While journal writes are thread-safe, this method still uses mutex because
+        partial DINT/LINT updates require read-modify-write (RMW) operations. The mutex
+        ensures consistency between the read and subsequent write for multi-word values.
+        Simple QW/MW writes don't strictly need the mutex, but we keep it for RMW safety.
+        """
+        address = address - 1  # Modbus addresses are 1-based
+
+        # Outside the image: exception 02, never a plausible zero -- a client
+        # cannot tell a real 0 from an address the device does not have.
+        if out_of_range(address, len(values), self.total_registers):
+            return ExcCodes.ILLEGAL_ADDRESS
+
+        if not self.safe_buffer_access.is_valid:
+            if logger:
+                logger.error(f"Safe buffer access not valid: {self.safe_buffer_access.error_msg}")
+            return None
+
+        # Mutex needed for read-modify-write consistency on partial DINT/LINT updates

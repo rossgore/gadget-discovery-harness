@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Gadget entries file, draft 0.2",
+  "type": "object",
+  "properties": {
+    "format": {
+      "type": "string"
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "configuration": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "configuration"
+      ],
+      "additionalProperties": false
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "contract": {
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "proposed",
+              "bound",
+              "rejected",
+              "reopened",
+              "deferred"
+            ]
+          },
+          "proposed_by": {
+            "type": "string"
+          },
+          "construction": {
+            "type": "string"
+          },
+          "passages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "authority": {
+            "type": "string"
+          },
+          "prediction": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "completion_signal": {
+            "type": "string"
+          },
+          "observation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "limits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decision_reason": {
+            "type": "string"
+          },
+          "inventory_change": {
+            "type": "string"
+          },
+          "taxonomy": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "enum": [
+                "Read/Write",
+                "Control-Flow",
+                "Communication-Bridge",
+                "Security-Processing",
+                "Timing/Synchronization",
+                "Arithmetic/Computation",
+                "Composition/Chaining",
+                "I/O and Side-Effect"
+              ]
+            }
+          }
+        },
+        "required": [
+          "id",
+          "contract",
+          "status",
+          "proposed_by",
+          "construction",
+          "passages",
+          "authority",
+          "prediction",
+          "completion_signal",
+          "observation",
+          "limits",
+          "decision_reason",
+          "taxonomy"
+        ],
+        "additionalProperties": false,
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "status": {
+                  "const": "bound"
+                }
+              }
+            },
+            "then": {
+              "properties": {
+                "passages": {
+                  "minItems": 1
+                },
+                "prediction": {
+                  "type": "string"
+                },
+                "observation": {
+                  "type": "string"
+                },
+                "completion_signal": {
+                  "not": {
+                    "enum": [
+                      "none",
+                      "not known"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "required": [
+    "format",
+    "target",
+    "entries"
+  ],
+  "additionalProperties": false
+}

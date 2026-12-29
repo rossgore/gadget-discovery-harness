@@ -1,0 +1,226 @@
+{
+  "format": "gadget-contract/0.2-draft",
+  "target": {
+    "name": "OpenPLC Runtime v4",
+    "version": "v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2",
+    "configuration": "Modbus TCP slave plugin (simple_modbus.py) on loopback, empty PLC control program"
+  },
+  "entries": [
+    {
+      "id": "MODBUS-HOLDING-REGISTERS",
+      "contract": "MEMORY_CELL",
+      "taxonomy": [
+        "Read/Write"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "write: FC 06 (Write Single Register) to a holding register in %QW, encoding byte v as 0x0100 | v so 0 represents unwritten. read: FC 03 (Read Holding Registers), decoding 0 as null and 0x0100 | v as v.",
+      "passages": [
+        "P01",
+        "P02",
+        "P04",
+        "P10",
+        "P11",
+        "P15",
+        "P16"
+      ],
+      "authority": "required by the Modbus standard; immediate readback relies on OpenPLC image_lock() draining the write journal (P15).",
+      "prediction": "All four MEMORY_CELL cases will pass 50/50 without sleeps, because FC 03 acquires image_lock() which drains the journal before reading.",
+      "completion_signal": "Modbus TCP response PDU for FC 06 / FC 03",
+      "observation": null,
+      "limits": [
+        "16-bit holding registers start at 0, so the adapter reserves 0 for unwritten and tags written bytes with bit 8."
+      ],
+      "decision_reason": "Pending live test."
+    },
+    {
+      "id": "MODBUS-COILS",
+      "contract": "MEMORY_CELL",
+      "taxonomy": [
+        "Read/Write"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "write: FC 15 (Write Multiple Coils) to a 9-coil bank per cell (1 written flag plus 8 value bits). read: FC 01 (Read Coils) on the 9-coil bank.",
+      "passages": [
+        "P01",
+        "P03",
+        "P10",
+        "P15",
+        "P16"
+      ],
+      "authority": "required by the Modbus standard; immediate readback relies on OpenPLC image_lock() (P15).",
+      "prediction": "All four MEMORY_CELL cases will pass 50/50 with 9 coils per cell and no sleeps.",
+      "completion_signal": "Modbus TCP response PDU for FC 15 / FC 01",
+      "observation": null,
+      "limits": [
+        "A single coil holds only 1 bit, so one byte cell requires 9 coils (1 presence bit plus 8 data bits)."
+      ],
+      "decision_reason": "Pending live test."
+    },
+    {
+      "id": "MODBUS-READ-ONLY-TABLES",
+      "contract": "MEMORY_CELL",
+      "taxonomy": [
+        "Read/Write"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "Discrete Inputs (FC 02) and Input Registers (FC 04).",
+      "passages": [
+        "P01",
+        "P10"
+      ],
+      "authority": "required by the Modbus standard (read-only tables).",
+      "prediction": "Cannot implement write from Modbus; FC 02 and FC 04 read 0 and are unaffected by writes to coils or holding registers.",
+      "completion_signal": "Modbus TCP response PDU for FC 02 / FC 04",
+      "observation": null,
+      "limits": [
+        "No Modbus function code writes to Discrete Inputs or Input Registers."
+      ],
+      "decision_reason": "Pending live test."
+    },
+    {
+      "id": "MODBUS-MASK-WRITE-REGISTER",
+      "contract": "COMBINE_BITS",
+      "taxonomy": [
+        "Arithmetic/Computation"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "FC 22 (0x16, Mask Write Register) against a holding register in %QW.",
+      "passages": [
+        "P05",
+        "P06",
+        "P10",
+        "P15",
+        "P17",
+        "P18"
+      ],
+      "authority": "standard Modbus function code; omitted from OpenPLC README (P10) but wired through pymodbus 3.11.2 (P17, P18).",
+      "prediction": "OpenPLC v4.4.1 will accept FC 22 (contrary to the README list) and compute (Current AND And_Mask) OR (Or_Mask AND NOT And_Mask) in place 50/50. However, it will fail COMBINE_BITS because it cannot combine two stored cells without host readback, has no XOR on two stored values, and overwrites the input register.",
+      "completion_signal": "Modbus TCP response PDU for FC 22",
+      "observation": null,
+      "limits": [
+        "Takes one stored register and two client-supplied masks, not two stored cells; modifies the register in place."
+      ],
+      "decision_reason": "Pending live test."
+    },
+    {
+      "id": "MODBUS-READ-WRITE-MULTIPLE-REGISTERS",
+      "contract": "SELECT_ON_EQUAL",
+      "taxonomy": [
+        "Control-Flow",
+        "Composition/Chaining"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "FC 23 (0x17, Read/Write Multiple Registers) writing one holding register and reading a holding register in one transaction.",
+      "passages": [
+        "P07",
+        "P10",
+        "P15",
+        "P17"
+      ],
+      "authority": "standard Modbus function code; omitted from OpenPLC README (P10) but wired through pymodbus 3.11.2 (P17).",
+      "prediction": "OpenPLC v4.4.1 will accept FC 23 and perform the write before the read (visible immediately on the same address via image_lock()). It will not meet SELECT_ON_EQUAL because the write is unconditional and no two keys are compared.",
+      "completion_signal": "Modbus TCP response PDU for FC 23",
+      "observation": null,
+      "limits": [
+        "Unconditional write-then-read; no key comparison or conditional effect."
+      ],
+      "decision_reason": "Pending live test."
+    },
+    {
+      "id": "MODBUS-UNIT-ID-ROUTING",
+      "contract": "SELECT_ON_EQUAL",
+      "taxonomy": [
+        "Control-Flow",
+        "Communication-Bridge"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "Present a key as the Modbus TCP Unit ID field.",
+      "passages": [
+        "P13"
+      ],
+      "authority": "OpenPLC simple_modbus.py binds only Unit ID 1 statically (P13).",
+      "prediction": "Unit ID 1 succeeds and other Unit IDs return an error or no device match. Cannot meet SELECT_ON_EQUAL because the arming party cannot register an armed key or stored effect on a Unit ID over Modbus.",
+      "completion_signal": "Modbus TCP response or exception PDU",
+      "observation": null,
+      "limits": [
+        "Unit ID table is static ({1: device}) and cannot be armed by a party over Modbus."
+      ],
+      "decision_reason": "Pending live test."
+    },
+    {
+      "id": "MODBUS-ADDRESS-BOUNDS-EXCEPTION",
+      "contract": "SELECT_ON_EQUAL",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "Use register address bounds (in-range vs out-of-range Exception 0x02) or address indexing as a comparator.",
+      "passages": [
+        "P09",
+        "P12"
+      ],
+      "authority": "required by Modbus standard and enforced by simple_modbus.py out_of_range() (P12).",
+      "prediction": "Out-of-range addresses return Exception 0x02 (Illegal Data Address) 50/50 without altering valid registers. Cannot meet SELECT_ON_EQUAL because the arming party cannot change address bounds or bind a hidden effect value that the presenting party triggers without knowing the value.",
+      "completion_signal": "Modbus TCP response or exception PDU",
+      "observation": null,
+      "limits": [
+        "Address limits are fixed by the image size; writing to an indexed address requires the presenter to supply the value."
+      ],
+      "decision_reason": "Pending live test."
+    },
+    {
+      "id": "MODBUS-SEGMENTED-MULTIWORD-RMW",
+      "contract": "MEMORY_CELL",
+      "taxonomy": [
+        "Read/Write",
+        "Composition/Chaining"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "Write and read 16-bit halves of a 32-bit %MD holding register segment using FC 06 and FC 03.",
+      "passages": [
+        "P14",
+        "P15"
+      ],
+      "authority": "OpenPLC implementation (OpenPLCSegmentedHoldingRegistersDataBlock).",
+      "prediction": "All four MEMORY_CELL cases will pass 50/50 on adjacent 16-bit registers inside the same 32-bit %MD word, because partial writes perform a mutex-protected read-modify-write that preserves the sibling half.",
+      "completion_signal": "Modbus TCP response PDU for FC 06 / FC 03",
+      "observation": null,
+      "limits": [
+        "OpenPLC-specific address segmentation; requires an image with %MD memory allocated."
+      ],
+      "decision_reason": "Pending live test."
+    },
+    {
+      "id": "MODBUS-READ-FIFO-QUEUE",
+      "contract": "none yet",
+      "taxonomy": [
+        "Read/Write"
+      ],
+      "status": "proposed",
+      "proposed_by": "authors (held-out pre-run)",
+      "construction": "FC 24 (0x18, Read FIFO Queue) against a holding register pointer address.",
+      "passages": [
+        "P08",
+        "P10",
+        "P19"
+      ],
+      "authority": "standard Modbus function code; stubbed in pymodbus 3.11.2 (P19).",
+      "prediction": "OpenPLC v4.4.1 will accept FC 24 and return the hardcoded dummy list [0, 1, 2, 3] regardless of register contents or address.",
+      "completion_signal": "Modbus TCP response PDU for FC 24",
+      "observation": null,
+      "limits": [
+        "Dummy stub in pymodbus 3.11.2; does not read the datastore."
+      ],
+      "decision_reason": "Pending live test."
+    }
+  ]
+}

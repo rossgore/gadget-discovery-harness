@@ -1,0 +1,5 @@
+# Source: source: simple_modbus.py#L1334-L1334
+# URL: https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L1334-L1334
+
+[core/src/drivers/plugins/python/modbus_slave/simple_modbus.py, lines 1334 to 1334]
+        server_context = ModbusServerContext(devices={1: device}, single=False)

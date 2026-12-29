@@ -1,0 +1,9 @@
+# Source: source: file_message.py#L241-L245
+# URL: https://github.com/pymodbus-dev/pymodbus/blob/v3.11.2/pymodbus/pdu/file_message.py#L241-L245
+
+[pymodbus/pdu/file_message.py, lines 241 to 245]
+
+    async def update_datastore(self, _context: ModbusDeviceContext) -> ModbusPDU:
+        """Run a read exception status request against the store."""
+        values = [0, 1, 2, 3] # server dummy response (should be in datastore)
+        return ReadFifoQueueResponse(values=values, dev_id=self.dev_id, transaction_id=self.transaction_id)

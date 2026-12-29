@@ -1,0 +1,11 @@
+# Source: source: context.c#L193-L199
+# URL: https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L193-L199
+
+[src/context.c lines 193 to 199]
+		if(mosquitto_acl_check(ctxt,
+					ctxt->will->msg.topic,
+					(uint32_t)ctxt->will->msg.payloadlen,
+					ctxt->will->msg.payload,
+					(uint8_t)ctxt->will->msg.qos,
+					ctxt->will->msg.retain,
+					MOSQ_ACL_WRITE) == MOSQ_ERR_SUCCESS){

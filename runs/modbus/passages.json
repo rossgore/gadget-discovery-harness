@@ -1,0 +1,254 @@
+{
+  "format": "gadget-passages/0.1-draft",
+  "target": "OpenPLC Runtime v4 v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2",
+  "provider": "replay",
+  "corpus_files": [
+    {
+      "file": "corpus/src_01.txt",
+      "source": "standard: Modbus_Application_Protocol_V1_1b.pdf",
+      "sha256": "85b0d5d93a35863988a199a8294d85c76a869b5ee00fc6f0db9ecdba0d5a1ffe"
+    },
+    {
+      "file": "corpus/src_02.txt",
+      "source": "manual: README.md#L340-L340",
+      "sha256": "01801c6095b2db31bc96f4edcad09dfd2aefb8e19e15558bc5e7962588ed9ff2"
+    },
+    {
+      "file": "corpus/src_03.txt",
+      "source": "source: simple_modbus.py#L103-L110",
+      "sha256": "c3974a4493cbb109174488bf6164c413283f21b6991efa8a0a40ec25b31c31dd"
+    },
+    {
+      "file": "corpus/src_04.txt",
+      "source": "source: simple_modbus.py#L54-L56",
+      "sha256": "cfcfdd92f42353df675870b35a89c80b76c4c5a2d16e95f92d049aa0ce85659a"
+    },
+    {
+      "file": "corpus/src_05.txt",
+      "source": "source: simple_modbus.py#L1334-L1334",
+      "sha256": "200ac6a665092e5935c90a3fc9e50a9903431d99e1291c6a8c201df5a9e1ffa9"
+    },
+    {
+      "file": "corpus/src_06.txt",
+      "source": "source: simple_modbus.py#L845-L864",
+      "sha256": "19469eeb847a8eb0daf5cc2afbee301f8f884fa3aef202dfbe185f3ed5a7e373"
+    },
+    {
+      "file": "corpus/src_07.txt",
+      "source": "source: image_tables.cpp#L194-L201",
+      "sha256": "cf649f0836b7a4006fa012b4109643710e49b18deee8c6ea64635f1be1461704"
+    },
+    {
+      "file": "corpus/src_08.txt",
+      "source": "source: journal_buffer.h#L8-L12",
+      "sha256": "09852d0ec741fa6aa671efd9345208d63851310b90fec3055ffbd9cd779d422d"
+    },
+    {
+      "file": "corpus/src_09.txt",
+      "source": "source: context.py#L24-L36",
+      "sha256": "bb77127974f6be1cf659e760ecb59c4d771d39a57341251eb7af7c367c54ee8d"
+    },
+    {
+      "file": "corpus/src_10.txt",
+      "source": "source: register_message.py#L328-L345",
+      "sha256": "ec74e9effe3bfb958b52997a24982288ae8b0a94e4032893d7aceb33c5683dc9"
+    },
+    {
+      "file": "corpus/src_11.txt",
+      "source": "source: file_message.py#L241-L245",
+      "sha256": "30e0b4a4a62190f427e7edd8f03aa4a5a443a723b2e4688e18f80c97d17a882a"
+    }
+  ],
+  "passages": [
+    {
+      "id": "P01",
+      "kind": "standard",
+      "locator": "4.3, MODBUS Data model",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "MODBUS bases its data model on a series of tables that have distinguishing characteristics. The four primary tables are:",
+      "why_flagged": "Defines the four data tables: read-only Discrete Inputs and Input Registers, read-write Coils and Holding Registers.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P02",
+      "kind": "standard",
+      "locator": "6.3, 03 (0x03) Read Holding Registers",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "This function code is used to read the contents of a contiguous block of holding registers in a remote device.",
+      "why_flagged": "Read path for 16-bit holding register cells.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P03",
+      "kind": "standard",
+      "locator": "6.5, 05 (0x05) Write Single Coil",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "The normal response is an echo of the request, returned after the coil state has been written.",
+      "why_flagged": "Write path and completion signal for 1-bit coil cells.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P04",
+      "kind": "standard",
+      "locator": "6.6, 06 (0x06) Write Single Register",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "The normal response is an echo of the request, returned after the register contents have been written.",
+      "why_flagged": "Write path and completion signal for 16-bit holding register cells.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P05",
+      "kind": "standard",
+      "locator": "6.16, 22 (0x16) Mask Write Register",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "Result = (Current Contents AND And_Mask) OR (Or_Mask AND (NOT And_Mask))",
+      "why_flagged": "Only standard Modbus function code that performs bitwise computation on stored state.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P06",
+      "kind": "standard",
+      "locator": "6.16, 22 (0x16) Mask Write Register",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "The normal response is an echo of the request. The response is returned after the register has been written.",
+      "why_flagged": "Completion signal for Mask Write Register.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P07",
+      "kind": "standard",
+      "locator": "6.17, 23 (0x17) Read/Write Multiple registers",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "This function code performs a combination of one read operation and one write operation in a single MODBUS transaction. The write operation is performed before the read.",
+      "why_flagged": "Compound write-then-read transaction; candidate for ordering and compound effects.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P08",
+      "kind": "standard",
+      "locator": "6.18, 24 (0x18) Read FIFO Queue",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "This function code allows to read the contents of a First-In-First-Out (FIFO) queue of register in a remote device.",
+      "why_flagged": "Standard stateful queue read; check whether the server backs it with real state.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P09",
+      "kind": "standard",
+      "locator": "7, MODBUS Exception Codes",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf",
+      "quote": "The data address received in the query is not an allowable address for the server (or slave).",
+      "why_flagged": "Address bounds check produces an exception response instead of modifying state.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P10",
+      "kind": "manual",
+      "locator": "core/src/drivers/README.md, lines 340 to 340",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/README.md#L340-L340",
+      "quote": "*   Supports standard Modbus function codes (01, 02, 03, 04, 05, 06, 0F, 10).",
+      "why_flagged": "OpenPLC documents only 8 function codes (01, 02, 03, 04, 05, 06, 0F, 10) and omits FC 22 and FC 23.",
+      "verified_file": "corpus/src_02.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P11",
+      "kind": "source",
+      "locator": "core/src/drivers/plugins/python/modbus_slave/simple_modbus.py, lines 103 to 110",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L103-L110",
+      "quote": "\n    pymodbus implements FC5/FC6 by calling setValues() then getValues() and using\n    the read-back value in the response. However, OpenPLC uses a journal-based write\n    system where writes are queued and applied at the next PLC scan cycle. This means\n    getValues() may return the old value before the journal write is applied.\n\n    This class caches values written via FC5/FC6 and returns them on the subsequent\n    getValues() call, ensuring the response correctly echoes the requested value.",
+      "why_flagged": "States that writes are queued in a journal for the next PLC scan cycle, which would delay readback unless flushed.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P12",
+      "kind": "source",
+      "locator": "core/src/drivers/plugins/python/modbus_slave/simple_modbus.py, lines 54 to 56",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L54-L56",
+      "quote": "def out_of_range(address, count, limit):\n    \"\"\"A Modbus request is answered as a whole, so one address past the range fails all of it.\"\"\"\n    return address < 0 or count < 0 or address + count > limit",
+      "why_flagged": "Address bounds check returns Illegal Data Address for any out-of-range request.",
+      "verified_file": "corpus/src_04.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P13",
+      "kind": "source",
+      "locator": "core/src/drivers/plugins/python/modbus_slave/simple_modbus.py, lines 1334 to 1334",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L1334-L1334",
+      "quote": "        server_context = ModbusServerContext(devices={1: device}, single=False)",
+      "why_flagged": "Server binds only Unit ID 1 statically; clients cannot arm new Unit IDs over Modbus.",
+      "verified_file": "corpus/src_05.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P14",
+      "kind": "source",
+      "locator": "core/src/drivers/plugins/python/modbus_slave/simple_modbus.py, lines 845 to 864",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864",
+      "quote": "        \"\"\"Set holding register values to appropriate OpenPLC buffer based on address segmentation.\n\n        Note: While journal writes are thread-safe, this method still uses mutex because\n        partial DINT/LINT updates require read-modify-write (RMW) operations. The mutex\n        ensures consistency between the read and subsequent write for multi-word values.\n        Simple QW/MW writes don't strictly need the mutex, but we keep it for RMW safety.\n        \"\"\"\n        address = address - 1  # Modbus addresses are 1-based\n\n        # Outside the image: exception 02, never a plausible zero -- a client\n        # cannot tell a real 0 from an address the device does not have.\n        if out_of_range(address, len(values), self.total_registers):\n            return ExcCodes.ILLEGAL_ADDRESS\n\n        if not self.safe_buffer_access.is_valid:\n            if logger:\n                logger.error(f\"Safe buffer access not valid: {self.safe_buffer_access.error_msg}\")\n            return None\n\n        # Mutex needed for read-modify-write consistency on partial DINT/LINT updates",
+      "why_flagged": "Partial writes to 32-bit %MD registers perform a mutex-protected read-modify-write.",
+      "verified_file": "corpus/src_06.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P15",
+      "kind": "source",
+      "locator": "core/src/plc_app/image_tables.cpp, lines 194 to 201",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/plc_app/image_tables.cpp#L194-L201",
+      "quote": "// Writes bypass this and go through journal_write_*. Mutex is recursive\n// PI so a holder (e.g. plugin cycle hook) can re-enter.\nextern \"C\" void image_lock(void)\n{\n    pthread_mutex_lock(&g_image_tables_mutex);\n    journal_apply_and_clear();\n}\n",
+      "why_flagged": "image_lock() drains the write journal on lock acquisition, so a read immediately after a write sees the new value without sleeping.",
+      "verified_file": "corpus/src_07.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P16",
+      "kind": "source",
+      "locator": "core/src/plc_app/journal_buffer.h, lines 8 to 12",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/plc_app/journal_buffer.h#L8-L12",
+      "quote": " * This module provides a journaled write mechanism for plugins to write to\n * OpenPLC image tables without race conditions. All plugin writes go through\n * the journal buffer, which is applied atomically at the start of each PLC\n * scan cycle.\n *",
+      "why_flagged": "Journal buffers plugin writes and applies them atomically in sequence order.",
+      "verified_file": "corpus/src_08.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P17",
+      "kind": "source",
+      "locator": "pymodbus/datastore/context.py, lines 24 to 36",
+      "url": "https://github.com/pymodbus-dev/pymodbus/blob/v3.11.2/pymodbus/datastore/context.py#L24-L36",
+      "quote": "    _fx_mapper = {2: \"d\", 4: \"i\"}\n    _fx_mapper.update([(i, \"h\") for i in (3, 6, 16, 22, 23)])\n    _fx_mapper.update([(i, \"c\") for i in (1, 5, 15)])\n\n    def decode(self, fx):\n        \"\"\"Convert the function code to the datastore to.\n\n        :param fx: The function we are working with\n        :returns: one of [d(iscretes),i(nputs),h(olding),c(oils)\n        \"\"\"\n        return self._fx_mapper.get(fx, \"x\")\n\n    async def async_getValues(self, func_code: int, address: int, count: int = 1) -> list[int] | list[bool] | ExcCodes:",
+      "why_flagged": "pymodbus maps FC 22 (Mask Write) and FC 23 (Read/Write Multiple) directly onto the holding register block.",
+      "verified_file": "corpus/src_09.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P18",
+      "kind": "source",
+      "locator": "pymodbus/pdu/register_message.py, lines 328 to 345",
+      "url": "https://github.com/pymodbus-dev/pymodbus/blob/v3.11.2/pymodbus/pdu/register_message.py#L328-L345",
+      "quote": "    async def update_datastore(self, context: ModbusDeviceContext) -> ModbusPDU:\n        \"\"\"Run a mask write register request against the store.\"\"\"\n        if not 0x0000 <= self.and_mask <= 0xFFFF:\n            return ExceptionResponse(\n                self.function_code, ExcCodes.ILLEGAL_VALUE\n            )\n        if not 0x0000 <= self.or_mask <= 0xFFFF:\n            return ExceptionResponse(\n                self.function_code, ExcCodes.ILLEGAL_VALUE\n            )\n        values = await context.async_getValues(self.function_code, self.address, 1)\n        if isinstance(values, ExcCodes):\n            return ExceptionResponse(self.function_code, values)\n        values = (cast(Sequence[int | bool], values)[0] & self.and_mask) | (\n            self.or_mask & ~self.and_mask\n        )\n        rc = await context.async_setValues(\n            self.function_code, self.address, cast(list[int], [values])",
+      "why_flagged": "MaskWriteRegisterRequest reads one holding register, applies client-supplied AND/OR masks, and writes back to the same register.",
+      "verified_file": "corpus/src_10.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P19",
+      "kind": "source",
+      "locator": "pymodbus/pdu/file_message.py, lines 241 to 245",
+      "url": "https://github.com/pymodbus-dev/pymodbus/blob/v3.11.2/pymodbus/pdu/file_message.py#L241-L245",
+      "quote": "\n    async def update_datastore(self, _context: ModbusDeviceContext) -> ModbusPDU:\n        \"\"\"Run a read exception status request against the store.\"\"\"\n        values = [0, 1, 2, 3] # server dummy response (should be in datastore)\n        return ReadFifoQueueResponse(values=values, dev_id=self.dev_id, transaction_id=self.transaction_id)",
+      "why_flagged": "ReadFifoQueueRequest ignores the datastore and returns a hardcoded list [0, 1, 2, 3].",
+      "verified_file": "corpus/src_11.txt",
+      "verified_match": "exact"
+    }
+  ]
+}

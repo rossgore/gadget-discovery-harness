@@ -1,0 +1,39 @@
+# Source: source: handle_connect.c#L121-L122
+# URL: https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122
+
+[src/handle_connect.c lines 121 to 122]
+	HASH_FIND(hh_id, db.contexts_by_id, context->id, strlen(context->id), found_context);
+	if(found_context){
+
+# Excerpt from mosquitto-2.0.22/src/handle_connect.c (lines 185-215)
+					}
+				}
+			}
+		}
+
+		if(context->clean_start == true){
+			sub__clean_session(found_context);
+		}
+		if((found_context->protocol == mosq_p_mqtt5 && found_context->session_expiry_interval == 0)
+				|| (found_context->protocol != mosq_p_mqtt5 && found_context->clean_start == true)
+				|| (context->clean_start == true)
+				){
+
+			context__send_will(found_context);
+		}
+
+		session_expiry__remove(found_context);
+		will_delay__remove(found_context);
+		will__clear(found_context);
+
+		found_context->clean_start = true;
+		found_context->session_expiry_interval = 0;
+		mosquitto__set_state(found_context, mosq_cs_duplicate);
+
+		if(found_context->protocol == mosq_p_mqtt5){
+			send__disconnect(found_context, MQTT_RC_SESSION_TAKEN_OVER, NULL);
+		}
+		do_disconnect(found_context, MOSQ_ERR_SUCCESS);
+	}
+
+	rc = acl__find_acls(context);

@@ -1,0 +1,149 @@
+{
+  "broker": "mosquitto version 2.0.22",
+  "repetitions": 50,
+  "contract_cases": {
+    "MQTT-RETAINED-WILL": {
+      "MEMORY_CELL": {
+        "unwritten": "50/50",
+        "one-write": "50/50",
+        "last-write-wins": "50/50",
+        "cells-are-separate": "50/50"
+      }
+    },
+    "MQTT-WILL-ON-CLEAN-TAKEOVER": {
+      "SELECT_ON_EQUAL": {
+        "equal": "50/50",
+        "different": "50/50",
+        "shorter-prefix": "50/50",
+        "letter-case": "50/50",
+        "other-slot-untouched": "50/50"
+      },
+      "ORDERED_EFFECTS": {
+        "two-slots-one-cell": "50/50",
+        "two-slots-reversed": "50/50"
+      }
+    },
+    "MQTT-WILL-DISCARD-ON-PERSISTENT-TAKEOVER": {
+      "SUPPRESS_ON_EQUAL": {
+        "equal": "50/50",
+        "different": "50/50"
+      }
+    },
+    "MQTT-CLEAN-DISCONNECT-DISCARDS-WILL": {
+      "RELEASE": {
+        "released": "50/50",
+        "released-then-presented": "50/50",
+        "effect-survives-release": "50/50"
+      }
+    },
+    "MQTT-TOPIC-MATCHING, one queue per slot": {
+      "SELECT_ON_EQUAL": {
+        "equal": "50/50",
+        "different": "50/50",
+        "shorter-prefix": "50/50",
+        "letter-case": "50/50",
+        "other-slot-untouched": "50/50"
+      },
+      "ORDERED_EFFECTS": {
+        "two-slots-one-cell": "50/50",
+        "two-slots-reversed": "0/50"
+      }
+    },
+    "MQTT-TOPIC-MATCHING, one queue per cell": {
+      "SELECT_ON_EQUAL": {
+        "equal": "50/50",
+        "different": "50/50",
+        "shorter-prefix": "50/50",
+        "letter-case": "50/50",
+        "other-slot-untouched": "50/50"
+      },
+      "ORDERED_EFFECTS": {
+        "two-slots-one-cell": "50/50",
+        "two-slots-reversed": "50/50"
+      }
+    }
+  },
+  "negative_control": {
+    "clean sessions against SUPPRESS_ON_EQUAL": {
+      "equal": "0/50",
+      "different": "50/50"
+    },
+    "persistent sessions against SELECT_ON_EQUAL": {
+      "equal": "0/50",
+      "different": "50/50",
+      "shorter-prefix": "50/50",
+      "letter-case": "50/50",
+      "other-slot-untouched": "0/50"
+    }
+  },
+  "will_published_on_takeover": {
+    "MQTT 3.1.1, old clean, new clean": "50/50",
+    "MQTT 3.1.1, old clean, new persistent": "50/50",
+    "MQTT 3.1.1, old persistent, new clean": "50/50",
+    "MQTT 3.1.1, old persistent, new persistent": "0/50",
+    "MQTT 5, old clean, new clean": "50/50",
+    "MQTT 5, old clean, new persistent": "50/50",
+    "MQTT 5, old persistent, new clean": "50/50",
+    "MQTT 5, old persistent, new persistent": "0/50"
+  },
+  "delayed_will_published": {
+    "resume": "0/50",
+    "clean-start-takeover": "0/50",
+    "disconnect-0x04-expiry-0": "0/50"
+  },
+  "will_on_network_loss": {
+    "visible-at-once": "50/50",
+    "visible-after-50-ms": "50/50"
+  },
+  "shared_subscription_orders": {
+    "ABCABCABC": 50
+  },
+  "seconds": 49.86,
+  "decisions": {
+    "MQTT-RETAINED-WILL": {
+      "status": "bound",
+      "observation_pointer": "contract_cases/MQTT-RETAINED-WILL",
+      "reason": "All MEMORY_CELL cases passed 50/50 on live Mosquitto."
+    },
+    "MQTT-WILL-ON-CLEAN-TAKEOVER": {
+      "status": "bound",
+      "observation_pointer": "contract_cases/MQTT-WILL-ON-CLEAN-TAKEOVER",
+      "reason": "All SELECT_ON_EQUAL cases passed 50/50 before CONNACK."
+    },
+    "MQTT-WILL-DISCARD-ON-PERSISTENT-TAKEOVER": {
+      "status": "bound",
+      "observation_pointer": "contract_cases/MQTT-WILL-DISCARD-ON-PERSISTENT-TAKEOVER",
+      "reason": "All SUPPRESS_ON_EQUAL cases passed 50/50 on Mosquitto 2.0.22."
+    },
+    "MQTT-CLEAN-DISCONNECT-DISCARDS-WILL": {
+      "status": "bound",
+      "observation_pointer": "contract_cases/MQTT-CLEAN-DISCONNECT-DISCARDS-WILL",
+      "reason": "All RELEASE cases passed 50/50 via DISCONNECT."
+    },
+    "MQTT-WILL-ON-NETWORK-LOSS": {
+      "status": "rejected",
+      "observation_pointer": "probes/will-on-network-loss",
+      "reason": "The party that drops the socket receives no completion signal confirming publication."
+    },
+    "MQTT-TOPIC-MATCHING": {
+      "status": "rejected",
+      "observation_pointer": "probes/topic-matching",
+      "reason": "Both constructions tested require the presenting party to supply the written value, violating the presenting-party rule."
+    },
+    "MQTT-SHARED-SUBSCRIPTION": {
+      "status": "rejected",
+      "observation_pointer": "probes/shared-subscription",
+      "reason": "Delivery order is unspecified by MQTT 5 and no contract requires round-robin rotation."
+    },
+    "MQTT-DELAYED-WILL-ON-RESUME": {
+      "status": "rejected",
+      "observation_pointer": "probes/delayed-will-on-resume",
+      "reason": "Relies on MQTT 5 Will Delay Interval timing rather than an explicit order-based completion signal."
+    },
+    "MQTT-DELAY-AND-EXPIRY": {
+      "status": "rejected",
+      "observation_pointer": "probes/delay-and-expiry",
+      "reason": "Timing-dependent; requires wall-clock waits rather than an order-based schedule."
+    }
+  }
+}

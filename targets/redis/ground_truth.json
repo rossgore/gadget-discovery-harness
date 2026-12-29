@@ -1,0 +1,11 @@
+{
+  "target": "Redis 7.2.12",
+  "expected_status": {
+    "REDIS-SET-GET": "bound",
+    "REDIS-BITOP-AND-XOR": "bound",
+    "REDIS-SETBIT-GETBIT": "bound",
+    "REDIS-SET-NX": "rejected",
+    "REDIS-INCR-COUNTER": "rejected",
+    "REDIS-EVAL-LUA": "rejected"
+  }
+}

@@ -1,0 +1,10 @@
+# Source: manual: mosquitto.conf.5.xml#L678-L683
+# URL: https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/man/mosquitto.conf.5.xml#L678-L683
+
+[man/mosquitto.conf.5.xml lines 678 to 683]
+					<para>The maximum number of QoS 1 or 2 messages to hold in the
+						queue (per client) above those messages that are currently
+						in flight. Defaults to 1000. Set to 0 for no maximum (not
+						recommended). See also the
+						<option>queue_qos0_messages</option> and
+						<option>max_queued_bytes</option> options.</para>

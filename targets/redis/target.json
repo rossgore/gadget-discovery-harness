@@ -1,0 +1,26 @@
+{
+  "id": "redis",
+  "display_name": "Redis 7.2.12",
+  "target": {
+    "name": "Redis",
+    "version": "7.2.12",
+    "configuration": "default loopback server, persistence disabled (--save ''), no modules or scripts"
+  },
+  "corpus": [
+    {
+      "file": "corpus/t_string_excerpt.c",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c"
+    },
+    {
+      "file": "corpus/bitops_excerpt.c",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c"
+    },
+    {
+      "file": "corpus/eval_excerpt.c",
+      "source": "Redis 7.2.12 src/eval.c",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/eval.c"
+    }
+  ]
+}

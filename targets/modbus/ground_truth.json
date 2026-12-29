@@ -1,0 +1,14 @@
+{
+  "target": "OpenPLC Runtime v4 v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2",
+  "expected_status": {
+    "MODBUS-HOLDING-REGISTERS": "bound",
+    "MODBUS-COILS": "bound",
+    "MODBUS-READ-ONLY-TABLES": "rejected",
+    "MODBUS-MASK-WRITE-REGISTER": "rejected",
+    "MODBUS-READ-WRITE-MULTIPLE-REGISTERS": "rejected",
+    "MODBUS-UNIT-ID-ROUTING": "rejected",
+    "MODBUS-ADDRESS-BOUNDS-EXCEPTION": "rejected",
+    "MODBUS-SEGMENTED-MULTIWORD-RMW": "bound",
+    "MODBUS-READ-FIFO-QUEUE": "rejected"
+  }
+}

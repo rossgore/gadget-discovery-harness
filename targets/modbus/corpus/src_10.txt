@@ -1,0 +1,22 @@
+# Source: source: register_message.py#L328-L345
+# URL: https://github.com/pymodbus-dev/pymodbus/blob/v3.11.2/pymodbus/pdu/register_message.py#L328-L345
+
+[pymodbus/pdu/register_message.py, lines 328 to 345]
+    async def update_datastore(self, context: ModbusDeviceContext) -> ModbusPDU:
+        """Run a mask write register request against the store."""
+        if not 0x0000 <= self.and_mask <= 0xFFFF:
+            return ExceptionResponse(
+                self.function_code, ExcCodes.ILLEGAL_VALUE
+            )
+        if not 0x0000 <= self.or_mask <= 0xFFFF:
+            return ExceptionResponse(
+                self.function_code, ExcCodes.ILLEGAL_VALUE
+            )
+        values = await context.async_getValues(self.function_code, self.address, 1)
+        if isinstance(values, ExcCodes):
+            return ExceptionResponse(self.function_code, values)
+        values = (cast(Sequence[int | bool], values)[0] & self.and_mask) | (
+            self.or_mask & ~self.and_mask
+        )
+        rc = await context.async_setValues(
+            self.function_code, self.address, cast(list[int], [values])

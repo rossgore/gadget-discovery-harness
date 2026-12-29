@@ -1,0 +1,315 @@
+{
+  "format": "gadget-passages/0.1-draft",
+  "target": "Eclipse Mosquitto 2.0.22",
+  "provider": "replay",
+  "corpus_files": [
+    {
+      "file": "corpus/src_01.txt",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "sha256": "1dbbb1b687e8a699dc7f06a65cef188ecbd745811b443b5b435b742a9585ee98"
+    },
+    {
+      "file": "corpus/src_02.txt",
+      "source": "standard: mqtt-v5.0-os.html",
+      "sha256": "247b29e8cfbccff7796a6e2df38d99eedfd6acd3a5e7f6b2c952d8bd075f86dc"
+    },
+    {
+      "file": "corpus/src_03.txt",
+      "source": "source: handle_connect.c#L121-L122",
+      "sha256": "17ba890966715128e8f62a004c17396685a9946396ec01984a5652761e59656c"
+    },
+    {
+      "file": "corpus/src_04.txt",
+      "source": "source: handle_connect.c#L193-L203",
+      "sha256": "b6057232fcac68bb55473f43aac8c74e843f36c502fee621a7eb08d440e9389e"
+    },
+    {
+      "file": "corpus/src_05.txt",
+      "source": "source: context.c#L187-L191",
+      "sha256": "bf6e3b852092be4771232858808e0d7ddd663be5376e7acffe96c19ac35800aa"
+    },
+    {
+      "file": "corpus/src_06.txt",
+      "source": "source: context.c#L193-L199",
+      "sha256": "545c98d34000b1bfc8e0a2e0582a597dba4a8f0c968105462ad8ffae06d27395"
+    },
+    {
+      "file": "corpus/src_07.txt",
+      "source": "source: retain.c#L140-L149",
+      "sha256": "781f603470ca19c0c59a1a841a2a25e135a5d44027141fb247c9d3fee6e1ddea"
+    },
+    {
+      "file": "corpus/src_08.txt",
+      "source": "source: handle_disconnect.c#L71-L77",
+      "sha256": "105f5839d08854131041d5b18bd3b3c610033698e0e40d74347d6b68399f64c9"
+    },
+    {
+      "file": "corpus/src_09.txt",
+      "source": "source: subs.c#L116-L122",
+      "sha256": "84f88ac548098282762b6477404010069e44e39935d8cfb7029c744ab05454cd"
+    },
+    {
+      "file": "corpus/src_10.txt",
+      "source": "source: will_delay.c#L82-L87",
+      "sha256": "3e5799ac374cb430961b918d52c6c53bb084329f56602ce34e4af530fc76e75c"
+    },
+    {
+      "file": "corpus/src_11.txt",
+      "source": "vendor test: 07-will-takeover.py#L60-L73",
+      "sha256": "cebddac20c8a325674d8900cb3188ac567be0c18dcb53e7a3d1cb0ea948524e0"
+    },
+    {
+      "file": "corpus/src_12.txt",
+      "source": "changelog: ChangeLog.txt#L1222-L1225",
+      "sha256": "8e998386534ba219877860415e8ceac0dbc6f192dcfe162f2df975c7355c1237"
+    },
+    {
+      "file": "corpus/src_13.txt",
+      "source": "manual: mosquitto.conf.5.xml#L678-L683",
+      "sha256": "f2aeb53d967055f374c6bb7bb60045e84deafa92110d1071dbbac9b26f421a30"
+    }
+  ],
+  "passages": [
+    {
+      "id": "P01",
+      "kind": "standard",
+      "locator": "3.1.2.5, [MQTT-3.1.2-8]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "The Will Message MUST be published when the Network Connection is subsequently closed unless the Will Message has been deleted by the Server on receipt of a DISCONNECT Packet",
+      "why_flagged": "A stored effect with a condition on whether it happens.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P02",
+      "kind": "standard",
+      "locator": "3.1.2.7, [MQTT-3.1.2-17]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "If Will Retain is set to 1, the Server MUST publish the Will Message as a retained message",
+      "why_flagged": "Turns the stored effect into lasting state.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P03",
+      "kind": "standard",
+      "locator": "3.1.4, [MQTT-3.1.4-2]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "If the ClientId represents a Client already connected to the Server then the Server MUST disconnect the existing Client",
+      "why_flagged": "The target compares two values from different parties and acts on the result.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P04",
+      "kind": "standard",
+      "locator": "3.3.1.3, [MQTT-3.3.1-6]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "When a new subscription is established, the last retained message, if any, on each matching topic name MUST be sent to the subscriber",
+      "why_flagged": "State that a later reader can see. The last value wins.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P05",
+      "kind": "standard",
+      "locator": "3.3.1.3, [MQTT-3.3.1-7]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "It SHOULD store the new QoS 0 message as the new retained message for that topic, but MAY choose to discard it at any time",
+      "why_flagged": "A permission that could break a memory cell on another broker.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P06",
+      "kind": "standard",
+      "locator": "3.3.1.3, [MQTT-3.3.1-11]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "A zero byte retained message MUST NOT be stored as a retained message on the Server",
+      "why_flagged": "A value the memory cell cannot hold.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P07",
+      "kind": "standard",
+      "locator": "3.14.4, [MQTT-3.14.4-3]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "MUST discard any Will Message associated with the current connection without publishing it",
+      "why_flagged": "Withdraws a stored effect.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P08",
+      "kind": "standard",
+      "locator": "4.7.1",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "A subscription’s Topic Filter can contain special wildcard characters, which allow you to subscribe to multiple topics at once",
+      "why_flagged": "A second comparison done by the target.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P09",
+      "kind": "standard",
+      "locator": "3.1.2.4, [MQTT-3.1.2-5]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
+      "quote": "the Server MUST store further QoS 1 and QoS 2 messages that match any subscriptions that the client had at the time of disconnection as part of the Session state",
+      "why_flagged": "The result of a topic match can be stored without a client handler.",
+      "verified_file": "corpus/src_01.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P10",
+      "kind": "standard",
+      "locator": "3.1.3.2.2, [MQTT-3.1.3-9]",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html",
+      "quote": "If a new Network Connection to this Session is made before the Will Delay Interval has passed, the Server MUST NOT send the Will Message",
+      "why_flagged": "A standard rule that suppresses a stored effect on a match.",
+      "verified_file": "corpus/src_02.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P11",
+      "kind": "standard",
+      "locator": "3.1.3.2.2, non-normative",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html",
+      "quote": "if Clean Start is 1 the Will Message is sent because the Session ends",
+      "why_flagged": "The step that would release an effect that was not suppressed.",
+      "verified_file": "corpus/src_02.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P12",
+      "kind": "standard",
+      "locator": "4.8.2",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html",
+      "quote": "the Server implementation is free to choose, on a message by message basis, which Session to use and what criteria it uses to make this selection",
+      "why_flagged": "The standard leaves the choice open.",
+      "verified_file": "corpus/src_02.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P13",
+      "kind": "source",
+      "locator": "src/handle_connect.c lines 121 to 122",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122",
+      "file_sha256": "6c6526bdf1075e17446a480bf9d063be3409fa4ee75dc91fcd84d075bb01e580",
+      "quote": "\tHASH_FIND(hh_id, db.contexts_by_id, context->id, strlen(context->id), found_context);\n\tif(found_context){",
+      "why_flagged": "The comparison itself. One lookup by client ID.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P14",
+      "kind": "source",
+      "locator": "src/handle_connect.c lines 193 to 203",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L193-L203",
+      "file_sha256": "6c6526bdf1075e17446a480bf9d063be3409fa4ee75dc91fcd84d075bb01e580",
+      "quote": "\t\tif((found_context->protocol == mosq_p_mqtt5 && found_context->session_expiry_interval == 0)\n\t\t\t\t|| (found_context->protocol != mosq_p_mqtt5 && found_context->clean_start == true)\n\t\t\t\t|| (context->clean_start == true)\n\t\t\t\t){\n\n\t\t\tcontext__send_will(found_context);\n\t\t}\n\n\t\tsession_expiry__remove(found_context);\n\t\twill_delay__remove(found_context);\n\t\twill__clear(found_context);",
+      "why_flagged": "Decides whether the old will is published or cleared.",
+      "verified_file": "corpus/src_03.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P15",
+      "kind": "source",
+      "locator": "src/context.c lines 187 to 191",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L187-L191",
+      "file_sha256": "59f40c12cddeba0357c31eb043323c802438e6088a3f545238d8174e8777ce58",
+      "quote": "\tif(ctxt->state != mosq_cs_disconnecting && ctxt->will){\n\t\tif(ctxt->will_delay_interval > 0){\n\t\t\twill_delay__add(ctxt);\n\t\t\treturn;\n\t\t}",
+      "why_flagged": "A delayed will goes on a list and is not sent now.",
+      "verified_file": "corpus/src_05.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P16",
+      "kind": "source",
+      "locator": "src/context.c lines 193 to 199",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L193-L199",
+      "file_sha256": "59f40c12cddeba0357c31eb043323c802438e6088a3f545238d8174e8777ce58",
+      "quote": "\t\tif(mosquitto_acl_check(ctxt,\n\t\t\t\t\tctxt->will->msg.topic,\n\t\t\t\t\t(uint32_t)ctxt->will->msg.payloadlen,\n\t\t\t\t\tctxt->will->msg.payload,\n\t\t\t\t\t(uint8_t)ctxt->will->msg.qos,\n\t\t\t\t\tctxt->will->msg.retain,\n\t\t\t\t\tMOSQ_ACL_WRITE) == MOSQ_ERR_SUCCESS){",
+      "why_flagged": "A second condition on the same effect, set by configuration.",
+      "verified_file": "corpus/src_06.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P17",
+      "kind": "source",
+      "locator": "src/retain.c lines 140 to 149",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149",
+      "file_sha256": "b7b4f995d930f1461fe72ad464682e8796298fe3aaa6309fd084aa9a6549808a",
+      "quote": "\tif(stored->payloadlen){\n\t\tretainhier->retained = stored;\n\t\tdb__msg_store_ref_inc(retainhier->retained);\n#ifdef WITH_SYS_TREE\n\t\tdb.retained_count++;\n#endif\n\t}else{\n\t\tretainhier->retained = NULL;\n\t\tretain__clean_empty_hierarchy(retainhier);\n\t}",
+      "why_flagged": "The write to the memory cell, and the zero-length case.",
+      "verified_file": "corpus/src_07.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P18",
+      "kind": "source",
+      "locator": "src/handle_disconnect.c lines 71 to 77",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_disconnect.c#L71-L77",
+      "file_sha256": "d0f59897ad86bb015de3097062014a98f3f411d4d18a44f6ff90f6792fe39920",
+      "quote": "\tif(reason_code == MQTT_RC_DISCONNECT_WITH_WILL_MSG){\n\t\tmosquitto__set_state(context, mosq_cs_disconnect_with_will);\n\t}else{\n\t\twill__clear(context);\n\t\tmosquitto__set_state(context, mosq_cs_disconnecting);\n\t}\n\tdo_disconnect(context, MOSQ_ERR_SUCCESS);",
+      "why_flagged": "Clears the will on a clean disconnect.",
+      "verified_file": "corpus/src_08.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P19",
+      "kind": "source",
+      "locator": "src/subs.c lines 116 to 122",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/subs.c#L116-L122",
+      "file_sha256": "fdeeab51c4aa61a7d5cebfbd42f093966009b4ff0d4ab857c18026c3240c7363",
+      "quote": "\tHASH_ITER(hh, hier->shared, shared, shared_tmp){\n\t\tleaf = shared->subs;\n\t\trc2 = subs__send(leaf, topic, qos, retain, stored);\n\t\t/* Remove current from the top, add back to the bottom */\n\t\tDL_DELETE(shared->subs, leaf);\n\t\tDL_APPEND(shared->subs, leaf);\n",
+      "why_flagged": "The choice among group members is a rotation in this broker.",
+      "verified_file": "corpus/src_09.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P20",
+      "kind": "source",
+      "locator": "src/will_delay.c lines 82 to 87",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/will_delay.c#L82-L87",
+      "file_sha256": "9d2796de25e755ae3210b59056a27ff7669a5865866d7bc18f6a83a8e3ec21b6",
+      "quote": "\tDL_FOREACH_SAFE(delay_list, item, tmp){\n\t\tif(item->context->will_delay_time < db.now_real_s){\n\t\t\tDL_DELETE(delay_list, item);\n\t\t\titem->context->will_delay_interval = 0;\n\t\t\titem->context->will_delay_entry = NULL;\n\t\t\tcontext__send_will(item->context);",
+      "why_flagged": "The delayed effect depends on the clock.",
+      "verified_file": "corpus/src_10.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P21",
+      "kind": "vendor test",
+      "locator": "test/broker/07-will-takeover.py lines 60 to 73",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73",
+      "file_sha256": "57b41ebea27c51c7b1c4b258ff0abc765de5dab5c5e5690491eb23204c93b6aa",
+      "quote": "        # Connect client with will again as a separate connection, this should\n        # take over from the previous one but only trigger a Will if we are taking\n        # over a clean session/session-expiry-interval==0 client\n        sock3 = mosq_test.do_client_connect(connect3_packet, connack3_packet, timeout=5, port=port)\n        sock2.close()\n\n        if clean_session1 == True or clean_session2 == True:\n            mosq_test.expect_packet(sock1, \"publish LWT\", publish_lwt_packet)\n\n        # Send the \"ready\" message again\n        sock3.send(publish_packet)\n        mosq_test.expect_packet(sock1, \"publish 2\", publish_packet)\n        # If the helper has received a will message, then the ping test will fail\n        mosq_test.do_ping(sock1)",
+      "why_flagged": "The maintainers test for the discard. It is intended behavior.",
+      "verified_file": "corpus/src_11.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P22",
+      "kind": "changelog",
+      "locator": "ChangeLog.txt lines 1222 to 1225",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/ChangeLog.txt#L1222-L1225",
+      "file_sha256": "90074b0a9b439b19b19ee23445214fe444f69c39804386a6237bed264f0ed9ef",
+      "quote": "- Fix Will message for a persistent client incorrectly being sent when the\n  client reconnects after a clean disconnect. Closes #1273.\n- Fix Will message for a persistent client not being sent on disconnect.\n  Closes #1273.",
+      "why_flagged": "Will handling for persistent clients changed between versions.",
+      "verified_file": "corpus/src_12.txt",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P23",
+      "kind": "manual",
+      "locator": "man/mosquitto.conf.5.xml lines 678 to 683",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/man/mosquitto.conf.5.xml#L678-L683",
+      "file_sha256": "5d53da5908063b7a8c0f0d0f3f2fdba4331ad9cd4b900ffa247f84f5f4b651c4",
+      "quote": "\t\t\t\t\t<para>The maximum number of QoS 1 or 2 messages to hold in the\n\t\t\t\t\t\tqueue (per client) above those messages that are currently\n\t\t\t\t\t\tin flight. Defaults to 1000. Set to 0 for no maximum (not\n\t\t\t\t\t\trecommended). See also the\n\t\t\t\t\t\t<option>queue_qos0_messages</option> and\n\t\t\t\t\t\t<option>max_queued_bytes</option> options.</para>",
+      "why_flagged": "A bounded store with a drop rule.",
+      "verified_file": "corpus/src_13.txt",
+      "verified_match": "exact"
+    }
+  ]
+}

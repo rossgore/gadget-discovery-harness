@@ -1,0 +1,66 @@
+{
+  "id": "modbus",
+  "display_name": "Modbus (OpenPLC v4.4.1)",
+  "target": {
+    "name": "OpenPLC Runtime v4",
+    "version": "v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2",
+    "configuration": "Modbus TCP slave plugin (simple_modbus.py) on loopback, empty PLC control program"
+  },
+  "corpus": [
+    {
+      "file": "corpus/src_01.txt",
+      "source": "standard: Modbus_Application_Protocol_V1_1b.pdf",
+      "url": "https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf"
+    },
+    {
+      "file": "corpus/src_02.txt",
+      "source": "manual: README.md#L340-L340",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/README.md#L340-L340"
+    },
+    {
+      "file": "corpus/src_03.txt",
+      "source": "source: simple_modbus.py#L103-L110",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L103-L110"
+    },
+    {
+      "file": "corpus/src_04.txt",
+      "source": "source: simple_modbus.py#L54-L56",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L54-L56"
+    },
+    {
+      "file": "corpus/src_05.txt",
+      "source": "source: simple_modbus.py#L1334-L1334",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L1334-L1334"
+    },
+    {
+      "file": "corpus/src_06.txt",
+      "source": "source: simple_modbus.py#L845-L864",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864"
+    },
+    {
+      "file": "corpus/src_07.txt",
+      "source": "source: image_tables.cpp#L194-L201",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/plc_app/image_tables.cpp#L194-L201"
+    },
+    {
+      "file": "corpus/src_08.txt",
+      "source": "source: journal_buffer.h#L8-L12",
+      "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/plc_app/journal_buffer.h#L8-L12"
+    },
+    {
+      "file": "corpus/src_09.txt",
+      "source": "source: context.py#L24-L36",
+      "url": "https://github.com/pymodbus-dev/pymodbus/blob/v3.11.2/pymodbus/datastore/context.py#L24-L36"
+    },
+    {
+      "file": "corpus/src_10.txt",
+      "source": "source: register_message.py#L328-L345",
+      "url": "https://github.com/pymodbus-dev/pymodbus/blob/v3.11.2/pymodbus/pdu/register_message.py#L328-L345"
+    },
+    {
+      "file": "corpus/src_11.txt",
+      "source": "source: file_message.py#L241-L245",
+      "url": "https://github.com/pymodbus-dev/pymodbus/blob/v3.11.2/pymodbus/pdu/file_message.py#L241-L245"
+    }
+  ]
+}

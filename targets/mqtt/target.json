@@ -1,0 +1,76 @@
+{
+  "id": "mqtt",
+  "display_name": "MQTT (Mosquitto 2.0.22)",
+  "target": {
+    "name": "Eclipse Mosquitto",
+    "version": "2.0.22",
+    "configuration": "one loopback listener, anonymous access, persistence off"
+  },
+  "corpus": [
+    {
+      "file": "corpus/src_01.txt",
+      "source": "standard: mqtt-v3.1.1-os.html",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html"
+    },
+    {
+      "file": "corpus/src_02.txt",
+      "source": "standard: mqtt-v5.0-os.html",
+      "url": "https://docs.oasis-open.org/mqtt/mqtt/v5.0/os/mqtt-v5.0-os.html"
+    },
+    {
+      "file": "corpus/src_03.txt",
+      "source": "source: handle_connect.c#L121-L122",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L121-L122"
+    },
+    {
+      "file": "corpus/src_04.txt",
+      "source": "source: handle_connect.c#L193-L203",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_connect.c#L193-L203"
+    },
+    {
+      "file": "corpus/src_05.txt",
+      "source": "source: context.c#L187-L191",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L187-L191"
+    },
+    {
+      "file": "corpus/src_06.txt",
+      "source": "source: context.c#L193-L199",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/context.c#L193-L199"
+    },
+    {
+      "file": "corpus/src_07.txt",
+      "source": "source: retain.c#L140-L149",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149"
+    },
+    {
+      "file": "corpus/src_08.txt",
+      "source": "source: handle_disconnect.c#L71-L77",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/handle_disconnect.c#L71-L77"
+    },
+    {
+      "file": "corpus/src_09.txt",
+      "source": "source: subs.c#L116-L122",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/subs.c#L116-L122"
+    },
+    {
+      "file": "corpus/src_10.txt",
+      "source": "source: will_delay.c#L82-L87",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/will_delay.c#L82-L87"
+    },
+    {
+      "file": "corpus/src_11.txt",
+      "source": "vendor test: 07-will-takeover.py#L60-L73",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73"
+    },
+    {
+      "file": "corpus/src_12.txt",
+      "source": "changelog: ChangeLog.txt#L1222-L1225",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/ChangeLog.txt#L1222-L1225"
+    },
+    {
+      "file": "corpus/src_13.txt",
+      "source": "manual: mosquitto.conf.5.xml#L678-L683",
+      "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/man/mosquitto.conf.5.xml#L678-L683"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+# Source: changelog: ChangeLog.txt#L1222-L1225
+# URL: https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/ChangeLog.txt#L1222-L1225
+
+[ChangeLog.txt lines 1222 to 1225]
+- Fix Will message for a persistent client incorrectly being sent when the
+  client reconnects after a clean disconnect. Closes #1273.
+- Fix Will message for a persistent client not being sent on disconnect.
+  Closes #1273.

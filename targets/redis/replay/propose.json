@@ -1,0 +1,140 @@
+{
+  "format": "gadget-entries/0.2-draft",
+  "target": {
+    "name": "Redis",
+    "version": "7.2.12",
+    "configuration": "default loopback server, persistence disabled (--save ''), no modules or scripts"
+  },
+  "entries": [
+    {
+      "id": "REDIS-SET-GET",
+      "contract": "MEMORY_CELL",
+      "status": "proposed",
+      "proposed_by": "llm-scan",
+      "construction": "Store one byte per key with SET and read it back with GET.",
+      "passages": [
+        "P01",
+        "P02"
+      ],
+      "authority": "Redis 7.2.12 src/t_string.c",
+      "prediction": "Will pass all four MEMORY_CELL cases 50/50 with RESP reply as completion signal.",
+      "completion_signal": "RESP reply to SET/GET",
+      "observation": null,
+      "limits": [
+        "Single-byte binary string per key"
+      ],
+      "decision_reason": "Pending live test.",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "REDIS-BITOP-AND-XOR",
+      "contract": "COMBINE_BITS",
+      "status": "proposed",
+      "proposed_by": "llm-scan",
+      "construction": "Combine two stored single-byte keys into a third key using BITOP AND and BITOP XOR.",
+      "passages": [
+        "P04"
+      ],
+      "authority": "Redis 7.2.12 src/bitops.c",
+      "prediction": "Will pass all five COMBINE_BITS cases 50/50 without modifying input keys.",
+      "completion_signal": "RESP integer reply from BITOP",
+      "observation": null,
+      "limits": [
+        "Operates on byte-aligned string keys"
+      ],
+      "decision_reason": "Pending live test.",
+      "taxonomy": [
+        "Arithmetic/Computation",
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "REDIS-SETBIT-GETBIT",
+      "contract": "MEMORY_CELL",
+      "status": "proposed",
+      "proposed_by": "llm-scan",
+      "construction": "Store one byte as 8 bits plus a 9th presence bit using SETBIT and read with GETBIT.",
+      "passages": [
+        "P05"
+      ],
+      "authority": "Redis 7.2.12 src/bitops.c",
+      "prediction": "Will pass all four MEMORY_CELL cases 50/50 using 9 bits per cell.",
+      "completion_signal": "RESP integer reply from SETBIT/GETBIT",
+      "observation": null,
+      "limits": [
+        "Bit-level addressing uses 9 bits per byte cell"
+      ],
+      "decision_reason": "Pending live test.",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "REDIS-SET-NX",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "llm-scan",
+      "construction": "Use SET key value NX to conditionally write only when a key does not yet exist.",
+      "passages": [
+        "P01"
+      ],
+      "authority": "Redis 7.2.12 src/t_string.c",
+      "prediction": "Will fail SELECT_ON_EQUAL because SET NX tests key existence rather than equality of two keys and requires the presenter to supply the written value.",
+      "completion_signal": "RESP OK or nil reply",
+      "observation": null,
+      "limits": [
+        "Presenter supplies value; checks existence, not key equality"
+      ],
+      "decision_reason": "Pending live test.",
+      "taxonomy": [
+        "Read/Write",
+        "Control-Flow"
+      ]
+    },
+    {
+      "id": "REDIS-INCR-COUNTER",
+      "contract": "COMBINE_BITS",
+      "status": "proposed",
+      "proposed_by": "llm-scan",
+      "construction": "Use INCR to increment a stored integer key in place.",
+      "passages": [
+        "P03"
+      ],
+      "authority": "Redis 7.2.12 src/t_string.c",
+      "prediction": "Will fail COMBINE_BITS because INCR operates on one key in place and cannot compute AND or XOR of two stored cells.",
+      "completion_signal": "RESP integer reply",
+      "observation": null,
+      "limits": [
+        "Unary in-place integer increment only"
+      ],
+      "decision_reason": "Pending live test.",
+      "taxonomy": [
+        "Arithmetic/Computation"
+      ]
+    },
+    {
+      "id": "REDIS-EVAL-LUA",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "llm-scan",
+      "construction": "Execute a server-side Lua script via EVAL to compare keys and write an effect.",
+      "passages": [
+        "P06"
+      ],
+      "authority": "Redis 7.2.12 src/eval.c",
+      "prediction": "Will fail host-limit rules because EVAL is a general scripting engine excluded from latent computation inventories.",
+      "completion_signal": "RESP script reply",
+      "observation": null,
+      "limits": [
+        "Excluded by no-scripting host limit"
+      ],
+      "decision_reason": "Pending live test.",
+      "taxonomy": [
+        "Control-Flow",
+        "Arithmetic/Computation"
+      ]
+    }
+  ]
+}

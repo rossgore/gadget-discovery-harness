@@ -1,0 +1,11 @@
+# Source: source: subs.c#L116-L122
+# URL: https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/subs.c#L116-L122
+
+[src/subs.c lines 116 to 122]
+	HASH_ITER(hh, hier->shared, shared, shared_tmp){
+		leaf = shared->subs;
+		rc2 = subs__send(leaf, topic, qos, retain, stored);
+		/* Remove current from the top, add back to the bottom */
+		DL_DELETE(shared->subs, leaf);
+		DL_APPEND(shared->subs, leaf);
+

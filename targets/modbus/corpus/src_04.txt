@@ -1,0 +1,7 @@
+# Source: source: simple_modbus.py#L54-L56
+# URL: https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L54-L56
+
+[core/src/drivers/plugins/python/modbus_slave/simple_modbus.py, lines 54 to 56]
+def out_of_range(address, count, limit):
+    """A Modbus request is answered as a whole, so one address past the range fails all of it."""
+    return address < 0 or count < 0 or address + count > limit

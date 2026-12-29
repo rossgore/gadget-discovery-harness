@@ -1,0 +1,286 @@
+{
+  "format": "gadget-contract/0.2-draft",
+  "target": {
+    "name": "Eclipse Mosquitto",
+    "version": "2.0.22",
+    "configuration": "one loopback listener, anonymous access, persistence off"
+  },
+  "entries": [
+    {
+      "id": "MQTT-RETAINED-WILL",
+      "contract": "MEMORY_CELL",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "write: hold a session whose Last Will is retained, then take it over with a clean session. read: subscribe to the topic after the last action.",
+      "passages": [
+        "P02",
+        "P04",
+        "P05",
+        "P06",
+        "P17"
+      ],
+      "authority": "required by the standard, with P05 as a permitted exception",
+      "prediction": "Each cell returns the last value published to its topic.",
+      "completion_signal": "CONNACK to the connection that caused the effect",
+      "observation": null,
+      "limits": [
+        "The value must not be empty.",
+        "P05 lets another broker drop the value."
+      ],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "Add the two limits.",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "MQTT-WILL-ON-CLEAN-TAKEOVER",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "arm: connect with ID slot/key, a retained Last Will and a clean session. present: another party connects with ID slot/its key and a clean session.",
+      "passages": [
+        "P01",
+        "P02",
+        "P03",
+        "P13",
+        "P14"
+      ],
+      "authority": "required by the standard for publication. The CONNACK ordering comes from the source.",
+      "prediction": "The will is published when the IDs match, before CONNACK. Otherwise nothing changes.",
+      "completion_signal": "CONNACK to the connection that caused the effect",
+      "observation": null,
+      "limits": [
+        "The adapter must choose key text that differs for different values."
+      ],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "None.",
+      "taxonomy": [
+        "Control-Flow"
+      ]
+    },
+    {
+      "id": "MQTT-WILL-DISCARD-ON-PERSISTENT-TAKEOVER",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "arm and present: as above with persistent sessions on both sides. settle: the arming party reconnects with a clean session.",
+      "passages": [
+        "P01",
+        "P03",
+        "P13",
+        "P14",
+        "P21",
+        "P22"
+      ],
+      "authority": "implementation only. It departs from P01.",
+      "prediction": "A match clears the will. With no match, settle publishes it.",
+      "completion_signal": "CONNACK to the connection that caused the effect",
+      "observation": null,
+      "limits": [
+        "Mosquitto 2.0.22 only. Check again for each version."
+      ],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "Done. The claim about the standard is corrected in the inventory.",
+      "taxonomy": [
+        "Control-Flow"
+      ]
+    },
+    {
+      "id": "MQTT-CLEAN-DISCONNECT-DISCARDS-WILL",
+      "contract": "RELEASE",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "release: the arming party sends DISCONNECT.",
+      "passages": [
+        "P07",
+        "P18"
+      ],
+      "authority": "required by the standard",
+      "prediction": "The will is never published. An effect that already happened stays.",
+      "completion_signal": "The broker closes the socket. DISCONNECT has no reply packet.",
+      "observation": null,
+      "limits": [
+        "The current backend does not wait for the socket to close. It is not exposed, because nothing is presented to a slot after its release."
+      ],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "Record the completion signal.",
+      "taxonomy": [
+        "Control-Flow"
+      ]
+    },
+    {
+      "id": "MQTT-WILL-ON-NETWORK-LOSS",
+      "contract": "ORDERED_EFFECTS",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "The arming party drops its socket.",
+      "passages": [
+        "P01"
+      ],
+      "authority": "required by the standard, with no bound on when",
+      "prediction": "The effect may not be visible when the next action starts.",
+      "completion_signal": "none",
+      "observation": null,
+      "limits": [],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "State the reason as a missing signal.",
+      "taxonomy": [
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "MQTT-TOPIC-MATCHING",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "arm: an offline persistent session subscribes to slot/key at QoS 1. present: another party publishes to slot/its key. read: resume the session. Tried with one queue per slot and one queue per cell.",
+      "passages": [
+        "P08",
+        "P09",
+        "P23"
+      ],
+      "authority": "required by the standard",
+      "prediction": "A match leaves a message in the queue. A mismatch leaves nothing. With one queue per slot, order across slots is lost.",
+      "completion_signal": "PUBACK to the publisher",
+      "observation": null,
+      "limits": [
+        "The value is supplied by the presenter, so the presenter must know it.",
+        "The queue has a size limit."
+      ],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "Keep as rejected. Correct the reason.",
+      "taxonomy": [
+        "Control-Flow"
+      ]
+    },
+    {
+      "id": "MQTT-SHARED-SUBSCRIPTION",
+      "contract": "none yet",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "Several sessions share one subscription.",
+      "passages": [
+        "P12",
+        "P19"
+      ],
+      "authority": "left open by the standard. The source uses a rotation.",
+      "prediction": "Members receive messages in turn.",
+      "completion_signal": "PINGRESP",
+      "observation": null,
+      "limits": [
+        "Mosquitto 2.0.22 only."
+      ],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "Correct the reason.",
+      "taxonomy": [
+        "Composition/Chaining"
+      ]
+    },
+    {
+      "id": "MQTT-DELAYED-WILL-ON-RESUME",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "this draft, from reading MQTT 5",
+      "construction": "MQTT 5. arm: a persistent session with a one-hour Will Delay Interval. present: another party resumes the session. settle: take over with Clean Start 1, or DISCONNECT with reason 0x04 and expiry 0.",
+      "passages": [
+        "P10",
+        "P11",
+        "P15",
+        "P14",
+        "P20"
+      ],
+      "authority": "the standard requires the suppress half and describes the release half",
+      "prediction": "From the source: resume suppresses the will, and both settle actions also fail to publish it at once.",
+      "completion_signal": "CONNACK to the connection that caused the effect",
+      "observation": null,
+      "limits": [],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "New candidate. It replaces part of the entry on delay and expiry.",
+      "taxonomy": [
+        "Control-Flow",
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "MQTT-DELAY-AND-EXPIRY",
+      "contract": "ORDERED_EFFECTS",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "Let a delay or an expiry decide whether an effect happens.",
+      "passages": [
+        "P20"
+      ],
+      "authority": "required by the standard",
+      "prediction": "The result depends on when the read happens.",
+      "completion_signal": "none",
+      "observation": null,
+      "limits": [],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "None.",
+      "taxonomy": [
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "MQTT-ACL-ON-WILL",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "An access rule decides whether a will is published.",
+      "passages": [
+        "P16"
+      ],
+      "authority": "implementation and configuration",
+      "prediction": "Deferred candidate; no automated probe wired yet.",
+      "completion_signal": "CONNACK to the connection that caused the effect",
+      "observation": null,
+      "limits": [
+        "Needs a configuration written for the test."
+      ],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "None.",
+      "taxonomy": [
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "MQTT-MAX-QUEUED-MESSAGES",
+      "contract": "none yet",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "A bounded queue drops messages past a limit.",
+      "passages": [
+        "P23"
+      ],
+      "authority": "implementation and configuration",
+      "prediction": "Deferred candidate; no automated probe wired yet.",
+      "completion_signal": "not known",
+      "observation": null,
+      "limits": [],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "None.",
+      "taxonomy": [
+        "Control-Flow"
+      ]
+    },
+    {
+      "id": "MQTT-BRIDGE-REMAPPING",
+      "contract": "none yet",
+      "status": "proposed",
+      "proposed_by": "authors",
+      "construction": "A bridge forwards messages under new topic names.",
+      "passages": [],
+      "authority": "implementation and configuration",
+      "prediction": "Deferred candidate; no automated probe wired yet.",
+      "completion_signal": "not known",
+      "observation": null,
+      "limits": [],
+      "decision_reason": "Pending live test.",
+      "inventory_change": "None.",
+      "taxonomy": [
+        "Communication-Bridge"
+      ]
+    }
+  ]
+}

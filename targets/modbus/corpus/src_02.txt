@@ -1,0 +1,5 @@
+# Source: manual: README.md#L340-L340
+# URL: https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/README.md#L340-L340
+
+[core/src/drivers/README.md, lines 340 to 340]
+*   Supports standard Modbus function codes (01, 02, 03, 04, 05, 06, 0F, 10).

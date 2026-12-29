@@ -1,0 +1,12 @@
+# Source: source: image_tables.cpp#L194-L201
+# URL: https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/plc_app/image_tables.cpp#L194-L201
+
+[core/src/plc_app/image_tables.cpp, lines 194 to 201]
+// Writes bypass this and go through journal_write_*. Mutex is recursive
+// PI so a holder (e.g. plugin cycle hook) can re-enter.
+extern "C" void image_lock(void)
+{
+    pthread_mutex_lock(&g_image_tables_mutex);
+    journal_apply_and_clear();
+}
+

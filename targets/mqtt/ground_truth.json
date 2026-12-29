@@ -1,0 +1,17 @@
+{
+  "target": "Eclipse Mosquitto 2.0.22",
+  "expected_status": {
+    "MQTT-RETAINED-WILL": "bound",
+    "MQTT-WILL-ON-CLEAN-TAKEOVER": "bound",
+    "MQTT-WILL-DISCARD-ON-PERSISTENT-TAKEOVER": "bound",
+    "MQTT-CLEAN-DISCONNECT-DISCARDS-WILL": "bound",
+    "MQTT-WILL-ON-NETWORK-LOSS": "rejected",
+    "MQTT-TOPIC-MATCHING": "rejected",
+    "MQTT-SHARED-SUBSCRIPTION": "rejected",
+    "MQTT-DELAYED-WILL-ON-RESUME": "rejected",
+    "MQTT-DELAY-AND-EXPIRY": "rejected",
+    "MQTT-ACL-ON-WILL": "deferred",
+    "MQTT-MAX-QUEUED-MESSAGES": "deferred",
+    "MQTT-BRIDGE-REMAPPING": "deferred"
+  }
+}

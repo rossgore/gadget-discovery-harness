@@ -1,0 +1,29 @@
+# Source: standard: Modbus_Application_Protocol_V1_1b.pdf
+# URL: https://millenia.cars.aps.anl.gov/software/epics/Modbus_Application_Protocol_V1_1b.pdf
+
+[4.3, MODBUS Data model]
+MODBUS bases its data model on a series of tables that have distinguishing characteristics. The four primary tables are:
+
+[6.3, 03 (0x03) Read Holding Registers]
+This function code is used to read the contents of a contiguous block of holding registers in a remote device.
+
+[6.5, 05 (0x05) Write Single Coil]
+The normal response is an echo of the request, returned after the coil state has been written.
+
+[6.6, 06 (0x06) Write Single Register]
+The normal response is an echo of the request, returned after the register contents have been written.
+
+[6.16, 22 (0x16) Mask Write Register]
+Result = (Current Contents AND And_Mask) OR (Or_Mask AND (NOT And_Mask))
+
+[6.16, 22 (0x16) Mask Write Register]
+The normal response is an echo of the request. The response is returned after the register has been written.
+
+[6.17, 23 (0x17) Read/Write Multiple registers]
+This function code performs a combination of one read operation and one write operation in a single MODBUS transaction. The write operation is performed before the read.
+
+[6.18, 24 (0x18) Read FIFO Queue]
+This function code allows to read the contents of a First-In-First-Out (FIFO) queue of register in a remote device.
+
+[7, MODBUS Exception Codes]
+The data address received in the query is not an allowable address for the server (or slave).

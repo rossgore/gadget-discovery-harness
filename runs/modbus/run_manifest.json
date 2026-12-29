@@ -1,0 +1,37 @@
+{
+  "target_id": "modbus",
+  "display_name": "Modbus (OpenPLC v4.4.1)",
+  "timestamp_utc": "2026-12-29T14:53:30.843041+00:00",
+  "provider": "replay",
+  "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
+  "contracts_unchanged": true,
+  "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
+  "verified_passages": 19,
+  "dropped_quotes": 0,
+  "prerun_entries_sha256": "c1c2c5858869f9c650eabb8dda510a9f0a3b47845fc5a855a06a61963fc9d6d5",
+  "postrun_entries_sha256": "f0e000397e75d2532b2727e4434c196c360100d917499ddcad792a1da88ad946",
+  "runner_server": "OpenPLC Runtime v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2, empty control program",
+  "runner_repetitions": 50,
+  "runner_seconds": 0.34,
+  "decision_stats": {
+    "total": 9,
+    "bound": 3,
+    "rejected": 6,
+    "deferred": 0,
+    "predictions_matched": 9,
+    "predictions_checked": 9
+  },
+  "evaluation": {
+    "ground_truth_count": 9,
+    "exact_matches": 9,
+    "bound_tp": 3,
+    "bound_fp": 0,
+    "bound_fn": 0,
+    "mismatches": [],
+    "extra_candidates": [],
+    "bound_contracts": [
+      "MEMORY_CELL"
+    ],
+    "supports_latent_ir_control_flow": false
+  }
+}

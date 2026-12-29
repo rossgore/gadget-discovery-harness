@@ -1,0 +1,84 @@
+{
+  "format": "gadget-passages/0.1-draft",
+  "target": "Redis 7.2.12",
+  "provider": "replay",
+  "corpus_files": [
+    {
+      "file": "corpus/t_string_excerpt.c",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "sha256": "9c0da2ad07e3a6269c8e44de554838251ecb1447a2e827e64f3e2e4a75e1a190"
+    },
+    {
+      "file": "corpus/bitops_excerpt.c",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "sha256": "290f50cb6a4766843b9ede9af3a4e95681576134b4288bc6b8d453381a414cef"
+    },
+    {
+      "file": "corpus/eval_excerpt.c",
+      "source": "Redis 7.2.12 src/eval.c",
+      "sha256": "b478a3d8a73cc4591ffe92cc1e4543dba313fb7c275e7e5c8b4548be6c70a3da"
+    }
+  ],
+  "passages": [
+    {
+      "id": "P01",
+      "kind": "source",
+      "locator": "src/t_string.c lines 84-93",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "void setGenericCommand(client *c, int flags, robj *key, robj *val, robj *expire, int unit, robj *ok_reply, robj *abort_reply) {\n    long long milliseconds = 0; /* initialized to avoid any harmness warning */\n    int found = 0;\n    int setkey_flags = 0;\n\n    if (expire && getExpireMillisecondsOrReply(c, expire, flags, unit, &milliseconds) != C_OK) {\n        return;\n    }\n\n    if (flags & OBJ_SET_GET) {",
+      "why_flagged": "SET stores a byte string under a key, with NX/XX existence flags.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P02",
+      "kind": "source",
+      "locator": "src/t_string.c lines 34-43",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "int getGenericCommand(client *c);\n\n/*-----------------------------------------------------------------------------\n * String Commands\n *----------------------------------------------------------------------------*/\n\nstatic int checkStringLength(client *c, long long size, long long append) {\n    if (mustObeyClient(c))\n        return C_OK;\n    /* 'uint64_t' cast is there just to prevent undefined behavior on overflow */",
+      "why_flagged": "GET retrieves the latest stored string value for a key or returns nil.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P03",
+      "kind": "source",
+      "locator": "src/t_string.c lines 601-610",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "void incrDecrCommand(client *c, long long incr) {\n    long long value, oldvalue;\n    robj *o, *new;\n\n    o = lookupKeyWrite(c->db,c->argv[1]);\n    if (checkType(c,o,OBJ_STRING)) return;\n    if (getLongLongFromObjectOrReply(c,o,&value,NULL) != C_OK) return;\n\n    oldvalue = value;\n    if ((incr < 0 && oldvalue < 0 && incr < (LLONG_MIN-oldvalue)) ||",
+      "why_flagged": "INCR/DECR performs unary integer addition in place on a single key.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P04",
+      "kind": "source",
+      "locator": "src/bitops.c lines 607-618",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "void bitopCommand(client *c) {\n    char *opname = c->argv[1]->ptr;\n    robj *o, *targetkey = c->argv[2];\n    unsigned long op, j, numkeys;\n    robj **objects;      /* Array of source objects. */\n    unsigned char **src; /* Array of source strings pointers. */\n    unsigned long *len, maxlen = 0; /* Array of length of src strings,\n                                       and max len. */\n    unsigned long minlen = 0;    /* Min len among the input keys. */\n    unsigned char *res = NULL; /* Resulting string. */\n\n    /* Parse the operation name. */",
+      "why_flagged": "BITOP combines multiple stored string keys bitwise (AND, OR, XOR, NOT) into a destination key.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P05",
+      "kind": "source",
+      "locator": "src/bitops.c lines 532-541",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "void setbitCommand(client *c) {\n    robj *o;\n    char *err = \"bit is not an integer or out of range\";\n    uint64_t bitoffset;\n    ssize_t byte, bit;\n    int byteval, bitval;\n    long on;\n\n    if (getBitOffsetFromArgument(c,c->argv[2],&bitoffset,0,0) != C_OK)\n        return;",
+      "why_flagged": "SETBIT/GETBIT reads and writes individual bits inside a string key.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P06",
+      "kind": "source",
+      "locator": "src/eval.c lines 544-551",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/eval.c",
+      "quote": "void evalCommand(client *c) {\n    /* Explicitly feed monitor here so that lua commands appear after their\n     * script command. */\n    replicationFeedMonitors(c,server.monitors,c->db->id,c->argv,c->argc);\n    if (!(c->flags & CLIENT_LUA_DEBUG))\n        evalGenericCommand(c,0);\n    else\n        evalGenericCommandWithDebugging(c,0);",
+      "why_flagged": "EVAL executes server-side Lua scripts, excluded by Latent IR no-scripting limits.",
+      "verified_file": "corpus/eval_excerpt.c",
+      "verified_match": "exact"
+    }
+  ]
+}
