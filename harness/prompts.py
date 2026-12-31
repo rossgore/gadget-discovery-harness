@@ -71,11 +71,21 @@ def build_scan_user_prompt(target_meta, contracts_obj, chunk_meta, chunk_text):
     )
 
 
-def build_propose_user_prompt(target_meta, contracts_obj, schema_obj, passages_obj):
+def build_propose_user_prompt(target_meta, contracts_obj, schema_obj, passages_obj, few_shot_examples=None):
+    examples_block = ""
+    if few_shot_examples:
+        examples_block = (
+            "Cross-domain labeled examples from OTHER targets (use these to calibrate how bound, "
+            "rejected, and deferred candidates are separated, how pre-run predictions state exact "
+            "pass/fail cases, and why negative/weak candidates should also be proposed alongside "
+            "positive ones; never copy IDs, constructions, or passage IDs from other targets):\n"
+            f"{json.dumps(few_shot_examples, indent=2)}\n\n"
+        )
     return (
         f"Target metadata:\n{json.dumps(target_meta, indent=2)}\n\n"
         f"Frozen contracts:\n{json.dumps(contracts_obj, indent=2)}\n\n"
         f"Entry JSON schema:\n{json.dumps(schema_obj, indent=2)}\n\n"
+        f"{examples_block}"
         f"Verified passages from Step 2:\n{json.dumps(passages_obj, indent=2)}\n\n"
         "Return a single JSON object with keys 'format', 'target', and 'entries' matching the schema. "
         "Keep every entry's status as 'proposed' and observation as null."

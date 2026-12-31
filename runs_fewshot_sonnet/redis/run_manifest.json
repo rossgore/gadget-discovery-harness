@@ -1,0 +1,53 @@
+{
+  "target_id": "redis",
+  "display_name": "Redis 7.2.12",
+  "timestamp_utc": "2026-12-31T13:21:46.242236+00:00",
+  "provider": "openai",
+  "few_shot_mode": "leave-one-out",
+  "few_shot_sources": [
+    "mqtt",
+    "modbus"
+  ],
+  "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
+  "contracts_unchanged": true,
+  "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
+  "verified_passages": 16,
+  "dropped_quotes": 0,
+  "prerun_entries_sha256": "781b5f58f1afef87e4bafdeec7cf7c080ef8e59afbfc18ff33e584b957d26b7d",
+  "postrun_entries_sha256": "d092571131a0322ddd394ee606ca58e9636cb5bf9ea84adceef71f8d45a1c439",
+  "runner_server": "Redis 7.2.12",
+  "runner_repetitions": 50,
+  "runner_seconds": 0.31,
+  "decision_stats": {
+    "total": 12,
+    "bound": 6,
+    "rejected": 3,
+    "deferred": 3,
+    "predictions_matched": 6,
+    "predictions_checked": 8
+  },
+  "evaluation": {
+    "ground_truth_count": 6,
+    "exact_matches": 5,
+    "bound_tp": 3,
+    "bound_fp": 0,
+    "bound_fn": 0,
+    "mismatches": [
+      {
+        "id": "REDIS-INCR-COUNTER",
+        "expected": "rejected",
+        "got": null
+      }
+    ],
+    "extra_candidates": [
+      "REDIS-HSET-HDEL-SUPPRESS-ON-EQUAL",
+      "REDIS-DEL-RELEASE",
+      "REDIS-SET-ORDERING-ORDERED-EFFECTS"
+    ],
+    "bound_contracts": [
+      "COMBINE_BITS",
+      "MEMORY_CELL"
+    ],
+    "supports_latent_ir_control_flow": true
+  }
+}

@@ -1,0 +1,393 @@
+{
+  "format": "gadget-entries/0.2-draft",
+  "target": {
+    "name": "OpenPLC Runtime v4",
+    "version": "v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2",
+    "configuration": "Modbus TCP slave plugin (simple_modbus.py) on loopback, empty PLC control program"
+  },
+  "entries": [
+    {
+      "id": "OPENPLC-FC06-FC03-HOLDING-REGISTER",
+      "contract": "MEMORY_CELL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "write: send FC06 (Write Single Register) to a holding register address (e.g. address 1). read: send FC03 (Read Holding Registers) to the same address. Each holding register address is one cell. The simple_modbus.py write-cache layer (P12) ensures the response to FC06 echoes the written value, and a subsequent FC03 returns that cached value. The cell is unwritten when the address has never been targeted by FC06 in this session, in which case FC03 returns the datastore default (0).",
+      "passages": [
+        "P01",
+        "P02",
+        "P10",
+        "P12",
+        "P18"
+      ],
+      "authority": "Modbus Application Protocol V1.1b §6.3 and §6.6; simple_modbus.py write-cache comment block",
+      "prediction": "Will pass the 'one-write' and 'last-write-wins' and 'cells-are-separate' cases because FC06 sets the cache and FC03 reads it back deterministically via the write-cache layer. Will likely FAIL 'unwritten' case: an unwritten holding register returns 0 (the datastore initialisation default), not null, so c1 will read 0 rather than null; the contract expects null, which will cause a mismatch.",
+      "completion_signal": "Modbus TCP response frame (echo of request) to the FC06 write; Modbus TCP response frame carrying register data for the FC03 read",
+      "observation": "contract_cases/MODBUS-HOLDING-REGISTERS",
+      "limits": [
+        "Addresses are 1-based in the wire protocol but translated by address-1 internally (P18); address 1 on the wire maps to index 0 in the image table.",
+        "An unwritten cell returns 0, not null; the 'unwritten' contract case may fail.",
+        "Writes are journaled and applied at the next PLC scan cycle (P13, P24); with an empty PLC program the scan cycle period is short but not zero, introducing a window between FC06 and FC03.",
+        "Address + count must not exceed the configured register limit or FC03 returns exception code 02 (P14, P19).",
+        "Only unit_id == 1 is dispatched to the device store (P15); requests with other unit IDs are silently ignored."
+      ],
+      "decision_reason": "All four MEMORY_CELL cases passed 50/50 with no sleeps.",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "OPENPLC-FC05-FC01-COIL",
+      "contract": "MEMORY_CELL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "write: send FC05 (Write Single Coil) with value 0xFF00 (ON) or 0x0000 (OFF) to a coil address. read: send FC01 (Read Coils) to the same address. Each coil address is one single-bit cell. The write-cache layer echoes the written state (P12), and FC01 reads it back. The cell is restricted to values 0 and 1 (boolean); the contract must be evaluated with values '0' and '1' rather than arbitrary integers.",
+      "passages": [
+        "P03",
+        "P10",
+        "P12",
+        "P08"
+      ],
+      "authority": "Modbus Application Protocol V1.1b §6.5; simple_modbus.py write-cache comment block",
+      "prediction": "Will pass 'one-write', 'last-write-wins', and 'cells-are-separate' for boolean values (0/1). Will FAIL 'unwritten' for the same reason as the holding-register case (default is 0, not null). Will also FAIL any case that uses a value other than 0 or 1 because coils are single-bit.",
+      "completion_signal": "Modbus TCP response frame (echo of request) to the FC05 write; Modbus TCP response frame carrying coil data for the FC01 read",
+      "observation": "contract_cases/MODBUS-HOLDING-REGISTERS",
+      "limits": [
+        "Coil cells hold only 1 bit; values are restricted to 0 (OFF) and 1 (ON).",
+        "An unwritten coil returns 0, not null.",
+        "Same journal-delay and unit_id constraints as OPENPLC-FC06-FC03-HOLDING-REGISTER."
+      ],
+      "decision_reason": "All four MEMORY_CELL cases passed 50/50 with no sleeps.",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "OPENPLC-FC10-FC03-MULTIPLE-REGISTERS",
+      "contract": "MEMORY_CELL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "write: send FC16 (Write Multiple Registers) targeting a contiguous block of holding registers. read: send FC03 (Read Holding Registers) to the same range. This exercises multi-word cells (e.g. DINT or LINT stored across two or four consecutive 16-bit registers). The mutex and RMW mechanism (P16, P21) is active on partial multi-word updates.",
+      "passages": [
+        "P01",
+        "P10",
+        "P16",
+        "P17",
+        "P21",
+        "P18"
+      ],
+      "authority": "Modbus Application Protocol V1.1b §6.3; simple_modbus.py lines 845-864",
+      "prediction": "Will pass 'one-write', 'last-write-wins', and 'cells-are-separate' for multi-word cells. Will FAIL 'unwritten' (returns 0 not null). There is a potential for partial-update race between the async get and set inside the RMW path (P33), but with an empty PLC program and sequential single-client requests the race should not manifest; the multi-word cell cases are expected to pass.",
+      "completion_signal": "Modbus TCP response frame to the FC16 write; Modbus TCP response frame carrying register data for the FC03 read",
+      "observation": "contract_cases/MODBUS-HOLDING-REGISTERS",
+      "limits": [
+        "Multi-word cells (DINT/LINT) require all constituent registers to be written atomically via the RMW mutex path (P16, P21).",
+        "Same journal-delay, address-translation, and unit_id constraints apply.",
+        "Async await between get and set in the mask-write path could yield to another coroutine (P33); not applicable for FC16 direct write but noted for chained operations."
+      ],
+      "decision_reason": "All four MEMORY_CELL cases passed 50/50 with no sleeps.",
+      "taxonomy": [
+        "Read/Write",
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "OPENPLC-FC22-MASK-WRITE-AND",
+      "contract": "COMBINE_BITS",
+      "status": "rejected",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "To compute c3 = AND(c1, c2): (1) write c1 and c2 as holding registers via FC06. (2) Read c1 via FC03 to retrieve its value V1. (3) Issue FC22 (Mask Write Register) targeting c3's address with and_mask = V1 and or_mask = 0x0000. This computes (c3_current & V1) | 0 = c3_current AND V1. To initialise c3 to 0xFFFF first (so the AND is clean), issue FC06 to c3 with 0xFFFF before the mask write. The formula from P04 and P31 is Result = (Current & and_mask) | (or_mask & ~and_mask). With c3 pre-set to 0xFFFF and or_mask = 0, Result = (0xFFFF & and_mask) = and_mask = V1. To incorporate c2: set and_mask = V2 (value of c2 read via FC03) and start from c3 = V1; then Result = (V1 & V2). This requires the host to read V1 and V2 before issuing the FC22, which does not violate host limits because the reads are after the last write of the input cells.",
+      "passages": [
+        "P04",
+        "P05",
+        "P10",
+        "P29",
+        "P30",
+        "P31",
+        "P32"
+      ],
+      "authority": "Modbus Application Protocol V1.1b §6.16; pymodbus register_message.py lines 328-345",
+      "prediction": "Will pass the 'and' case (12 AND 10 = 8) and 'inputs-kept' and 'old-result-replaced' cases because FC22 reads and rewrites only the target register. Will pass 'result-used-again' because the result of a prior FC22 is a normal holding register readable by FC03. Will FAIL the 'xor' case because FC22 implements (current & and_mask) | (or_mask & ~and_mask) which cannot produce a pure XOR of two independent cells without a scripting step; XOR cannot be expressed as a single FC22 without host-side arithmetic, which violates host limits.",
+      "completion_signal": "Modbus TCP response frame (echo of request) to the FC22 Mask Write Register",
+      "observation": "probes/MODBUS-MASK-WRITE-REGISTER",
+      "limits": [
+        "and_mask and or_mask must each be in range 0x0000-0xFFFF; values outside this range return ExceptionResponse ILLEGAL_VALUE (P32).",
+        "FC22 performs a read-modify-write internally; the async await between get and set (P33) introduces a coroutine-yield point that could allow interleaving with another request.",
+        "XOR of two stored cells cannot be expressed as a single FC22 transaction without host-side intermediate reads, so the 'xor' COMBINE_BITS case is not satisfiable by this construction.",
+        "Host must read cell values and supply them as mask fields; this is permitted because reads occur after all writes of the input cells and the mask values are not secret."
+      ],
+      "decision_reason": "FC 22 accepted 50/50, but combines one stored register with client-supplied masks, has no two-cell XOR, and overwrites its input.",
+      "taxonomy": [
+        "Arithmetic/Computation",
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "OPENPLC-FC22-MASK-WRITE-XOR-NEGATIVE",
+      "contract": "COMBINE_BITS",
+      "status": "rejected",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Attempt to compute XOR of two holding registers using only FC22. FC22 formula is (current & and_mask) | (or_mask & ~and_mask). No assignment of and_mask and or_mask drawn from two stored register values can reproduce bitwise XOR of those values without host-side computation. This entry is proposed as an explicit negative candidate to document the XOR gap.",
+      "passages": [
+        "P04",
+        "P31",
+        "P32"
+      ],
+      "authority": "Modbus Application Protocol V1.1b §6.16; pymodbus register_message.py lines 341-343",
+      "prediction": "Will FAIL the 'xor' case of COMBINE_BITS. The FC22 formula is not algebraically equivalent to XOR for arbitrary inputs; no choice of and_mask/or_mask fields drawn from stored cells can produce c1 XOR c2 as a single-step FC22 operation without host-side arithmetic. This construction is proposed to document the gap rather than to pass.",
+      "completion_signal": "Modbus TCP response frame (echo of request) to the FC22 Mask Write Register",
+      "observation": "probes/MODBUS-MASK-WRITE-REGISTER",
+      "limits": [
+        "FC22 cannot compute XOR of two independent stored cells in a single transaction.",
+        "Host-side arithmetic to synthesise XOR would violate the no-host-branching-on-secret-data host limit if the values are secret."
+      ],
+      "decision_reason": "FC 22 accepted 50/50, but combines one stored register with client-supplied masks, has no two-cell XOR, and overwrites its input.",
+      "taxonomy": [
+        "Arithmetic/Computation"
+      ]
+    },
+    {
+      "id": "OPENPLC-UNIT-ID-SELECT",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "rejected",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "arm: configure the server with unit_id == 1 mapped to the device store (P15). The armed key is the integer 1; the effect is that all FC06/FC03 operations against that unit ID reach the real datastore. present: a Modbus TCP client sends a request with a given unit_id field in the MBAP header. The server's ModbusServerContext dispatches to the device store if and only if unit_id == 1 (P15). read: send FC03 to the target address with unit_id == 1 after the last action. The presenting party supplies only the unit_id byte in its MBAP header and does not know or supply the register value.",
+      "passages": [
+        "P15",
+        "P27",
+        "P08"
+      ],
+      "authority": "simple_modbus.py line 1334; pymodbus context.py lines 24-36",
+      "prediction": "Will pass the 'equal' case (unit_id 1 → effect reaches datastore, cell reads back written value) and the 'different' case (unit_id != 1 → request is not dispatched, cell remains unwritten, reads back null/0). Will likely FAIL 'different' strictly: the datastore default for an unwritten cell is 0, not null, so the contract expectation of null will not be met. Will FAIL 'letter-case' and 'shorter-prefix' cases because unit_id is an integer, not a string; those cases are inapplicable. Will FAIL 'other-slot-untouched' if both slots share the same unit_id key space because unit_id is a single global field per connection.",
+      "completion_signal": "Modbus TCP exception response (function code | 0x80) for unrecognised unit_id; Modbus TCP normal response for unit_id == 1",
+      "observation": "probes/MODBUS-UNIT-ID-ROUTING",
+      "limits": [
+        "unit_id is a single integer field; it cannot distinguish string case or prefix length.",
+        "The 'unwritten' default is 0 not null, so 'different' case will return 0 instead of null.",
+        "single=False means only unit_id==1 is valid; all other unit IDs are silently dropped or return an exception, not a clean null.",
+        "Presenting party rule is satisfied: the presenting party supplies only the unit_id integer and does not know or supply the register write value."
+      ],
+      "decision_reason": "Unit ID 1 succeeded and Unit ID 2 returned Exception 0x0B 50/50, but the Unit ID table is static and cannot be armed over Modbus.",
+      "taxonomy": [
+        "Control-Flow",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "OPENPLC-FC27-DECODE-SELECT",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "rejected",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "arm: pymodbus's ModbusSlaveContext._fx_mapper maps each integer function code to exactly one datastore namespace string ('h', 'c', 'd', 'i') via the decode() method (P27). The armed key is an exact integer function code; the effect is routing to the corresponding namespace. present: a client sends a request carrying a given function-code byte. The decode() call returns the mapped namespace if and only if the function code exactly equals an armed key (P27). An unrecognised code returns sentinel 'x', suppressing all datastore access (P26). The presenting party supplies only the function-code byte in its PDU and does not know or supply the register value.",
+      "passages": [
+        "P25",
+        "P26",
+        "P27"
+      ],
+      "authority": "pymodbus context.py lines 24-36",
+      "prediction": "Will pass the 'equal' case for recognised function codes (e.g. FC03→'h', FC06→'h', FC05→'c'). Will pass the 'different' case in the sense that an unrecognised function code routes to 'x' and no datastore is mutated. However, 'different' in the contract expects cell value null, but datastore default is 0; will FAIL strict null check. The 'other-slot-untouched' case should pass because each function code maps to an independent namespace. Will FAIL 'letter-case' and 'shorter-prefix' because keys are integers not strings.",
+      "completion_signal": "Modbus TCP exception response PDU for unrecognised function code; normal Modbus TCP response PDU for recognised function codes",
+      "observation": "probes/MODBUS-UNIT-ID-ROUTING",
+      "limits": [
+        "Keys are integers (function codes), not strings; letter-case and prefix sub-cases are inapplicable.",
+        "The sentinel 'x' on unknown codes causes silent suppression rather than a clean null return.",
+        "FC22 and FC23 both map to 'h', so they share a namespace; arming on FC22 and presenting FC23 would not be independent slots."
+      ],
+      "decision_reason": "Unit ID 1 succeeded and Unit ID 2 returned Exception 0x0B 50/50, but the Unit ID table is static and cannot be armed over Modbus.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "OPENPLC-OUT-OF-RANGE-SUPPRESS",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "deferred",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "arm: an FC06 write to a valid in-range address with a value (the write effect is the armed effect on cell c1). The armed key is the condition 'address is in range'. present: a client sends the same FC06 but with an address beyond the configured register limit, so out_of_range() returns True (P14). The function returns ExcCodes.ILLEGAL_ADDRESS (P19) and the write is suppressed. settle: send the same out-of-range FC06 request unconditionally (same action whether keys match or not). read: FC03 to c1; if the address was in range the write happened; if out of range it did not. The presenting party supplies only the address field and does not know or supply the register value being conditionally written.",
+      "passages": [
+        "P09",
+        "P14",
+        "P19"
+      ],
+      "authority": "simple_modbus.py lines 54-56 and 854-857; Modbus Application Protocol V1.1b §7",
+      "prediction": "Will pass the 'different' case (out-of-range address → write suppressed → effect visible after settle). Will FAIL the 'equal' case strictly: when the address is in range the write happens, so after settle the cell holds the written value not null; the SUPPRESS_ON_EQUAL 'equal' case expects null (effect suppressed) but here the in-range path succeeds. The construction maps the contract inverted: out-of-range = suppressed = contract 'different'. There is also a semantic mismatch: the presenting party supplies the address which indirectly encodes the key comparison, but the comparison itself (address < limit) is done server-side, satisfying the presenting-party rule.",
+      "completion_signal": "Modbus TCP exception response frame (function code | 0x80 with exception code 02) for out-of-range; Modbus TCP normal echo response for in-range",
+      "observation": null,
+      "limits": [
+        "The comparison is address+count > limit, not equality; this is a range check not an equality check, so strict SUPPRESS_ON_EQUAL semantics are only partially met.",
+        "The settle action must be identical for both outcomes; using the same out-of-range address unconditionally satisfies this if the host fixes the schedule before the run.",
+        "The 'equal' and 'different' polarity is inverted relative to the standard SUPPRESS_ON_EQUAL definition.",
+        "Silent failure path (P20, safe_buffer_access invalid) could also suppress writes in an indistinguishable way."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "OPENPLC-JOURNAL-ORDERED-EFFECTS",
+      "contract": "ORDERED_EFFECTS",
+      "status": "deferred",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Two FC06 writes are issued sequentially to the same holding register address: first with value 7 (s1 effect), then with value 8 (s2 effect). The journal buffer accumulates both writes and applies them atomically at the start of the next PLC scan cycle (P24, P23). The last write in the journal wins when applied. After the scan-cycle flush, FC03 reads the register. The completion signal for each write is the echo response frame. The host waits for each echo before sending the next request, establishing serial ordering without sleep.",
+      "passages": [
+        "P02",
+        "P11",
+        "P13",
+        "P22",
+        "P23",
+        "P24"
+      ],
+      "authority": "journal_buffer.h lines 8-12; image_tables.cpp lines 194-201; simple_modbus.py comment block",
+      "prediction": "Will pass 'two-slots-one-cell' (second write value 8 wins) and 'two-slots-reversed' (first write value 7 wins) because the journal is applied in submission order and the last journal entry for a given address overwrites earlier ones. The echo-after-write ordering (P02) guarantees that each FC06 completes before the next is sent. The PLC scan cycle applies the journal atomically (P23), so the final read after the scan flush returns the last-written value. Both cases should pass.",
+      "completion_signal": "Modbus TCP echo response frame to each FC06 Write Single Register",
+      "observation": null,
+      "limits": [
+        "The journal is applied at the next PLC scan cycle; the host must wait for the scan cycle to complete before reading, but cannot use a sleep. With an empty PLC program the scan cycle fires continuously; a subsequent FC03 issued after both FC06 echo responses may still race the journal flush.",
+        "The write-cache layer (P12) ensures FC03 returns the cached (last-written) value even before the journal is flushed to the image table, so the race may be resolved by the cache rather than the journal.",
+        "If two writes arrive in the same journal batch, the last one wins only if the journal preserves submission order; this is documented (P24) but the exact tie-breaking rule for same-cycle same-address writes should be verified."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "OPENPLC-FC23-WRITE-READ-ATOMIC",
+      "contract": "ORDERED_EFFECTS",
+      "status": "rejected",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "FC23 (Read/Write Multiple Registers) performs write-before-read atomically in a single transaction (P06). arm s1: the write portion of the FC23 targets c1 with value 7. arm s2: a second FC23 targets c1 with value 8. present s1 then s2 sequentially. The read portion of each FC23 returns the register value after that transaction's write, so the final FC03 read of c1 reflects the last FC23's write. This exercises the ORDERED_EFFECTS contract with a built-in write-then-read ordering guarantee.",
+      "passages": [
+        "P06",
+        "P10",
+        "P25"
+      ],
+      "authority": "Modbus Application Protocol V1.1b §6.17; pymodbus context.py _fx_mapper",
+      "prediction": "Will pass 'two-slots-one-cell' (second FC23 write of 8 is last, c1 reads 8) and 'two-slots-reversed' (first FC23 write of 7 is last, c1 reads 7) because the write-before-read guarantee (P06) means each FC23's write is committed before the read portion, and sequential FC23 requests are serialised by the TCP stream. Both cases should pass.",
+      "completion_signal": "Modbus TCP response frame carrying the read data portion of the FC23 Read/Write Multiple Registers response",
+      "observation": "probes/MODBUS-READ-WRITE-MULTIPLE-REGISTERS",
+      "limits": [
+        "FC23 maps to namespace 'h' (holding registers) in _fx_mapper (P25); coils and discrete inputs cannot be targeted.",
+        "The async await between get and set in the pymodbus implementation (P33) introduces a coroutine-yield point even within a single FC23; interleaving from another concurrent client could violate the atomic guarantee.",
+        "With a single sequential client on loopback the yield point should not be reachable by another coroutine."
+      ],
+      "decision_reason": "FC 23 accepted write-before-read 50/50, but the write is unconditional and no two keys are compared.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "OPENPLC-FIFO-QUEUE-FIXED-RESPONSE",
+      "contract": "MEMORY_CELL",
+      "status": "rejected",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "write: send FC24 (Read FIFO Queue) which is expected to read a queue from the datastore. read: inspect the response values. Per P35 the pymodbus implementation returns a hardcoded dummy response [0,1,2,3] regardless of any prior write. This entry tests whether FC24 satisfies MEMORY_CELL; the prediction is that it does not because the response is a fixed constant, not the last-written value.",
+      "passages": [
+        "P07",
+        "P35",
+        "P36",
+        "P37"
+      ],
+      "authority": "pymodbus file_message.py lines 241-245",
+      "prediction": "Will FAIL all MEMORY_CELL cases. FC24 returns the hardcoded constant [0,1,2,3] from the dummy implementation (P35) regardless of what has been written to the FIFO address. 'one-write' will fail because writing a value does not change the response. 'last-write-wins' will fail for the same reason. This is a negative candidate documenting the FIFO implementation gap.",
+      "completion_signal": "Modbus TCP ReadFifoQueueResponse frame carrying the fixed values [0,1,2,3]",
+      "observation": "probes/MODBUS-READ-FIFO-QUEUE",
+      "limits": [
+        "The FIFO queue response is a hardcoded stub ([0,1,2,3]) not backed by a real datastore (P35).",
+        "FC24 is not listed in the supported function codes in P10; it may be rejected with an exception before the stub is reached.",
+        "The docstring/implementation mismatch (P36) means the function code identity is unreliable."
+      ],
+      "decision_reason": "FC 24 returned pymodbus dummy values [0, 1, 2, 3] 50/50 regardless of register state.",
+      "taxonomy": [
+        "Read/Write",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "OPENPLC-SAFE-BUFFER-RELEASE",
+      "contract": "RELEASE",
+      "status": "deferred",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "arm: an FC06 write is queued to c1 with value 7 (the armed slot). release: the safe_buffer_access validity flag is in an invalid state (P20) so that when the write handler checks is_valid it returns None and discards the write without applying it. read: FC03 to c1; c1 should remain at its prior value (null/0 if never written). The 'effect-survives-release' case is tested by ensuring a prior successful FC06 write to c1 (with valid buffer) produces a persistent value that is not undone by a subsequent buffer-invalid suppression.",
+      "passages": [
+        "P20",
+        "P19",
+        "P14"
+      ],
+      "authority": "simple_modbus.py lines 859-862",
+      "prediction": "Will pass 'released' (buffer invalid → write silently discarded → c1 unchanged). Will FAIL 'released-then-presented' because after a None return there is no mechanism to re-arm the slot; a subsequent FC06 to the same address with valid buffer would succeed, so the test must ensure the buffer remains invalid. Will pass 'effect-survives-release' (a prior successful write is not undone by a later buffer-invalid failure). Overall this construction is fragile because triggering safe_buffer_access.is_valid == False requires an internal fault condition not controllable via the Modbus wire protocol; this entry is a weak candidate and may need to be deferred.",
+      "completion_signal": "Modbus TCP exception response frame (None return mapped to exception) or normal echo response depending on buffer validity",
+      "observation": null,
+      "limits": [
+        "Triggering safe_buffer_access.is_valid == False is not controllable via the Modbus TCP wire interface; it requires internal fault injection.",
+        "This construction may not be testable without modifying the target configuration, which would violate the fixed-schedule rule.",
+        "The None return from the write handler may not map to a well-formed Modbus exception response; the client may see a TCP disconnect instead."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Control-Flow",
+        "I/O and Side-Effect"
+      ]
+    },
+    {
+      "id": "OPENPLC-JOURNAL-FIXED-SCHEDULE",
+      "contract": "FIXED_SCHEDULE",
+      "status": "deferred",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Every Modbus TCP request to the OpenPLC slave follows the same fixed sequence of host actions regardless of register values: (1) send FC06 write, (2) wait for echo response (completion signal), (3) send FC03 read, (4) wait for response. The host does not inspect intermediate register values to decide whether to send the next request. The journal-based write system (P24) and the write-cache layer (P12) ensure that the target's internal state changes are deterministic and do not alter the host's action sequence. This construction documents that the loopback Modbus TCP slave satisfies the FIXED_SCHEDULE composition rule.",
+      "passages": [
+        "P02",
+        "P12",
+        "P13",
+        "P24",
+        "P11"
+      ],
+      "authority": "journal_buffer.h lines 8-12; simple_modbus.py write-cache comment block",
+      "prediction": "Will pass FIXED_SCHEDULE because the host action sequence (FC06 write → echo → FC03 read → response) is entirely fixed by the protocol and does not branch on any register value. The journal-apply timing (P24) is an internal target event that does not alter the host schedule. The write-cache layer (P12) ensures consistent responses without requiring the host to poll. No sleep is needed because each step has a concrete completion signal.",
+      "completion_signal": "Modbus TCP echo response frame to FC06; Modbus TCP data response frame to FC03",
+      "observation": null,
+      "limits": [
+        "The PLC scan cycle period introduces a timing window between FC06 and the journal flush (P13); the host must not use a sleep to bridge this window.",
+        "The write-cache (P12) mitigates the stale-read risk for FC06/FC03 pairs, but FC22 (mask write) uses an async read-modify-write that could observe stale data before the cache is populated (P33)."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization"
+      ]
+    },
+    {
+      "id": "OPENPLC-JOURNAL-SCAN-CYCLE-TIMING-NEGATIVE",
+      "contract": "ORDERED_EFFECTS",
+      "status": "rejected",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "An FC06 write is issued to c1. Before the PLC scan cycle has flushed the journal, an FC03 read is issued to c1. The comment block (P11) explicitly states that getValues() may return the old value before the journal write is applied. This entry tests whether the ORDERED_EFFECTS contract holds across the journal-flush boundary without the write-cache mitigation.",
+      "passages": [
+        "P11",
+        "P13",
+        "P22",
+        "P23",
+        "P24"
+      ],
+      "authority": "simple_modbus.py lines 103-110; journal_buffer.h lines 8-12; image_tables.cpp lines 194-201",
+      "prediction": "Will FAIL ORDERED_EFFECTS in the raw journal path (without write-cache) because the write effect is not visible until the next scan cycle (P11, P13). However, the write-cache layer (P12) is active for FC06, so the FC03 response will use the cached value and the effect WILL be visible immediately. The raw journal path (image table direct read bypassing cache) would fail. This entry documents the timing gap and confirms that the write-cache is the mechanism that rescues ORDERED_EFFECTS for FC06/FC03 pairs.",
+      "completion_signal": "Modbus TCP echo response frame to FC06; Modbus TCP data response frame to FC03",
+      "observation": "probes/MODBUS-READ-WRITE-MULTIPLE-REGISTERS",
+      "limits": [
+        "The write-cache (P12) is active only for FC05 and FC06; FC16 (Write Multiple Registers) may not be cached.",
+        "Without the write-cache the ORDERED_EFFECTS contract fails because the journal is deferred to the scan cycle.",
+        "This is a negative/boundary candidate; its value is in documenting the timing gap rather than proposing a passing construction."
+      ],
+      "decision_reason": "FC 23 accepted write-before-read 50/50, but the write is unconditional and no two keys are compared.",
+      "taxonomy": [
+        "Timing/Synchronization",
+        "Composition/Chaining"
+      ]
+    }
+  ]
+}

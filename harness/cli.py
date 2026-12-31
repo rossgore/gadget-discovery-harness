@@ -108,7 +108,40 @@ def step_scan(root, target_name, out_dir, provider):
     return passages_obj, dropped
 
 
-def step_propose(root, target_name, out_dir, provider):
+def _load_leave_one_out_examples(root, held_out_target, all_targets=("mqtt", "redis", "modbus")):
+    examples = []
+    sources = []
+    for other in all_targets:
+        if other == held_out_target:
+            continue
+        tdir = root / "targets" / other
+        propose_path = tdir / "replay" / "propose.json"
+        gt_path = tdir / "ground_truth.json"
+        if not propose_path.is_file() or not gt_path.is_file():
+            continue
+        propose_obj = json.loads(propose_path.read_text(encoding="utf-8"))
+        gt_obj = json.loads(gt_path.read_text(encoding="utf-8"))
+        expected = gt_obj.get("expected_status", {})
+        annotated = []
+        for entry in propose_obj.get("entries", []):
+            item = {
+                "id": entry["id"],
+                "contract": entry["contract"],
+                "construction": entry["construction"],
+                "authority": entry["authority"],
+                "prediction": entry["prediction"],
+                "completion_signal": entry["completion_signal"],
+                "limits": entry["limits"],
+                "taxonomy": entry["taxonomy"],
+                "ground_truth_final_status": expected.get(entry["id"], "unknown"),
+            }
+            annotated.append(item)
+        examples.append({"source_target": other, "entries": annotated})
+        sources.append(other)
+    return examples, sources
+
+
+def step_propose(root, target_name, out_dir, provider, few_shot_examples=None):
     _, cfg = _load_target(root, target_name)
     contracts = json.loads((root / "contracts/contracts.json").read_text(encoding="utf-8"))
     schema_path = root / "contracts/entry.schema.json"
@@ -116,7 +149,9 @@ def step_propose(root, target_name, out_dir, provider):
     passages_obj = json.loads((out_dir / "passages.json").read_text(encoding="utf-8"))
     verified_ids = {p["id"] for p in passages_obj.get("passages", [])}
 
-    user_prompt = build_propose_user_prompt(cfg["target"], contracts, schema, passages_obj)
+    user_prompt = build_propose_user_prompt(
+        cfg["target"], contracts, schema, passages_obj, few_shot_examples=few_shot_examples
+    )
     entries_obj = provider.complete_json(
         "propose", PROPOSE_SYSTEM_PROMPT, user_prompt, metadata={"target": target_name}
     )
@@ -151,7 +186,17 @@ def step_test(root, target_name, out_dir, repetitions):
     return json.loads(obs_path.read_text(encoding="utf-8"))
 
 
-def step_decide(root, target_name, out_dir, contracts_sha_before, prerun_sha, provider_name, dropped_count):
+def step_decide(
+    root,
+    target_name,
+    out_dir,
+    contracts_sha_before,
+    prerun_sha,
+    provider_name,
+    dropped_count,
+    few_shot_mode="none",
+    few_shot_sources=None,
+):
     tdir, cfg = _load_target(root, target_name)
     schema_path = root / "contracts/entry.schema.json"
     contracts_sha_after = sha256_file(root / "contracts/contracts.json")
@@ -180,6 +225,8 @@ def step_decide(root, target_name, out_dir, contracts_sha_before, prerun_sha, pr
         "display_name": cfg["display_name"],
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "provider": provider_name,
+        "few_shot_mode": few_shot_mode,
+        "few_shot_sources": few_shot_sources or [],
         "contracts_sha256": contracts_sha_before,
         "contracts_unchanged": contracts_sha_before == contracts_sha_after,
         "schema_sha256": sha256_file(schema_path),
@@ -197,7 +244,17 @@ def step_decide(root, target_name, out_dir, contracts_sha_before, prerun_sha, pr
     return manifest
 
 
-def run_target(root, target_name, runs_dir, provider_name, repetitions, model=None, base_url=None, llm_cmd=None):
+def run_target(
+    root,
+    target_name,
+    runs_dir,
+    provider_name,
+    repetitions,
+    model=None,
+    base_url=None,
+    llm_cmd=None,
+    few_shot_mode="none",
+):
     tdir, _ = _load_target(root, target_name)
     out_dir = Path(runs_dir) / target_name
     contracts_sha = sha256_file(root / "contracts/contracts.json")
@@ -208,11 +265,22 @@ def run_target(root, target_name, runs_dir, provider_name, repetitions, model=No
         base_url=base_url,
         llm_cmd=llm_cmd,
     )
+    few_shot_examples, few_shot_sources = (None, [])
+    if few_shot_mode == "leave-one-out":
+        few_shot_examples, few_shot_sources = _load_leave_one_out_examples(root, target_name)
     _, dropped = step_scan(root, target_name, out_dir, provider)
-    _, prerun_sha = step_propose(root, target_name, out_dir, provider)
+    _, prerun_sha = step_propose(root, target_name, out_dir, provider, few_shot_examples=few_shot_examples)
     step_test(root, target_name, out_dir, repetitions)
     return step_decide(
-        root, target_name, out_dir, contracts_sha, prerun_sha, provider_name, len(dropped)
+        root,
+        target_name,
+        out_dir,
+        contracts_sha,
+        prerun_sha,
+        provider_name,
+        len(dropped),
+        few_shot_mode=few_shot_mode,
+        few_shot_sources=few_shot_sources,
     )
 
 
@@ -238,6 +306,12 @@ def main(argv=None):
     p_run.add_argument("--llm-cmd", default=None, help="Shell command for --provider=command.")
     p_run.add_argument("--repetitions", type=int, default=50, help="Live runner repetitions (default: 50).")
     p_run.add_argument("--runs-dir", default=str(ROOT / "runs"), help="Output directory for run artifacts.")
+    p_run.add_argument(
+        "--few-shot",
+        choices=["none", "leave-one-out"],
+        default="none",
+        help="Few-shot conditioning mode for Step 3 (default: none).",
+    )
 
     args = parser.parse_args(argv)
     if args.cmd == "run":
@@ -254,6 +328,7 @@ def main(argv=None):
                 model=args.model,
                 base_url=args.base_url,
                 llm_cmd=args.llm_cmd,
+                few_shot_mode=args.few_shot,
             )
             manifests.append(m)
             st = m["decision_stats"]

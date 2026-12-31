@@ -1,0 +1,171 @@
+{
+  "format": "gadget-contract/0.2-draft",
+  "target": {
+    "name": "Eclipse Mosquitto",
+    "version": "2.0.22",
+    "configuration": "one loopback listener, anonymous access, persistence off"
+  },
+  "entries": [
+    {
+      "id": "MOSQ-RETAINED-PUBLISH-MEMORY",
+      "contract": "MEMORY_CELL",
+      "status": "bound",
+      "proposed_by": "openai",
+      "construction": "Use retained publish state as the cell: publish a retained message to a topic, then read the topic later with a subscription to recover the last stored retained payload. The broker replies synchronously with a SUBACK/PUBLISH flow, so the adapter should treat the protocol reply as the completion signal.",
+      "passages": [
+        "P04",
+        "P05",
+        "P06",
+        "P09"
+      ],
+      "authority": "MQTT retained-message rules and session-state storage behavior in the MQTT 3.1.1 standard passages.",
+      "prediction": "Will likely pass the MEMORY_CELL cases for a retained-message-backed adapter: a later subscription can see the last retained payload, and the standard explicitly permits storing a retained message and sending the last retained message on subscription. It may still fail the unwritten/null case if the adapter cannot represent absence cleanly, but the core last-write-wins behavior is supported.",
+      "completion_signal": "SUBACK followed by broker PUBLISH on subscription",
+      "observation": "contract_cases/MQTT-RETAINED-WILL",
+      "limits": [
+        "No host-side branching on secret data.",
+        "No scripting engine required.",
+        "Synchronous completion is by broker reply, not sleep."
+      ],
+      "decision_reason": "All MEMORY_CELL cases passed 50/50 on live Mosquitto.",
+      "taxonomy": [
+        "Read/Write",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "MOSQ-WILL-ON-RECONNECT-SELECT",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "bound",
+      "proposed_by": "openai",
+      "construction": "Arm the broker with an armed Will-associated effect through a first connection, then present the same client identity via a second connection; the target compares client identity/state internally and either triggers the prior client's Will handling or suppresses it depending on the equal-identity takeover path. The presenting party only supplies the key-like client identifier and does not know or supply the effect value.",
+      "passages": [
+        "P03",
+        "P13",
+        "P14",
+        "P17",
+        "P32",
+        "P35",
+        "P36",
+        "P39",
+        "P42",
+        "P43"
+      ],
+      "authority": "MQTT client-identity takeover and Will handling passages, plus the reconnect fix in the changelog.",
+      "prediction": "Will likely pass the SELECT_ON_EQUAL-style scenario at the protocol level for duplicate client identity: the broker checks whether a client is already connected and can disconnect the existing client, with will handling contingent on clean-start/session state. The presenting-party rule is satisfied because the presenter only supplies a client identifier and connection parameters, not the Will payload value. However, the behavior is stateful and not a literal isolated slot primitive, so an adapter may need to map the visible disconnect/will emission carefully.",
+      "completion_signal": "CONNACK for the second connection, followed by any broker DISCONNECT/PUBLISH packets if the takeover path fires",
+      "observation": "contract_cases/MQTT-WILL-ON-CLEAN-TAKEOVER",
+      "limits": [
+        "Presenting party may only supply the client identity key, not the Will payload value.",
+        "No host-side branching on intermediate results.",
+        "Synchronous replies are CONNACK/DISCONNECT/PUBLISH, not sleep-based."
+      ],
+      "decision_reason": "All SELECT_ON_EQUAL cases passed 50/50 before CONNACK.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "MOSQ-WILL-DISCARD-RELEASE",
+      "contract": "RELEASE",
+      "status": "bound",
+      "proposed_by": "openai",
+      "construction": "Use the broker's Will state as the armed slot and disconnect/clear it with a clean disconnect or a path that calls will__clear()/will_delay__remove()/session_expiry__remove(). The action is completed synchronously by the broker's disconnect handling path; no sleep is required when the disconnect packet or broker response already closes the action.",
+      "passages": [
+        "P01",
+        "P07",
+        "P14",
+        "P16",
+        "P17",
+        "P18",
+        "P24",
+        "P31",
+        "P42",
+        "P43"
+      ],
+      "authority": "MQTT Will discard/clear behavior in the standards and source passages.",
+      "prediction": "Will likely pass the RELEASE contract for the 'released' and 'released-then-presented' cases because the broker explicitly discards or clears Will Message state on the relevant disconnect paths. It should also satisfy 'effect-survives-release' when the effect has already been published, since the passages distinguish clearing a pending Will from undoing an already sent effect.",
+      "completion_signal": "DISCONNECT packet handling and the broker's synchronous DISCONNECT/CONNACK reply path",
+      "observation": "contract_cases/MQTT-CLEAN-DISCONNECT-DISCARDS-WILL",
+      "limits": [
+        "No scripting engine.",
+        "No host-side branching on whether the Will has already fired.",
+        "Do not use sleep; the completion signal is the broker reply or disconnect handling result."
+      ],
+      "decision_reason": "All RELEASE cases passed 50/50 via DISCONNECT.",
+      "taxonomy": [
+        "Control-Flow",
+        "Timing/Synchronization",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "MOSQ-WILL-DELAY-SUPPRESS",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "rejected",
+      "proposed_by": "openai",
+      "construction": "Arm a Will-delayed effect on a connection, present a reconnecting key/state that should suppress the Will before the delay expires, and then settle with the broker's normal synchronous connection/disconnect reply path. The presenter only supplies the key-like connection identity/state and does not know the Will payload value.",
+      "passages": [
+        "P10",
+        "P20",
+        "P21",
+        "P22",
+        "P31",
+        "P32",
+        "P35",
+        "P40"
+      ],
+      "authority": "Will Delay Interval semantics and the broker's delayed-will removal path.",
+      "prediction": "Will likely pass the SUPPRESS_ON_EQUAL-style timing-sensitive suppression case because the standards and source show that a new connection before the delay expires MUST NOT send the Will Message, and the implementation has delay-queue removal plus early-return suppression. It may fail any adapter that tries to avoid timing altogether, because the contract itself requires the delay-dependent comparison to matter.",
+      "completion_signal": "CONNACK/DISCONNECT reply path; no sleep is used as a signal",
+      "observation": "probes/delayed-will-on-resume",
+      "limits": [
+        "Presenting party supplies only the key/state trigger, not the Will payload value.",
+        "No sleep or timing dependence at the host layer; the broker's own delay logic is the target behavior.",
+        "No scripting engine or secret-dependent host branching."
+      ],
+      "decision_reason": "Relies on MQTT 5 Will Delay Interval timing rather than an explicit order-based completion signal.",
+      "taxonomy": [
+        "Control-Flow",
+        "Timing/Synchronization",
+        "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "MOSQ-ORDERED-WILL-AND-SESSION-CLEAR",
+      "contract": "ORDERED_EFFECTS",
+      "status": "rejected",
+      "proposed_by": "openai",
+      "construction": "Use the reconnect/takeover path where the broker first conditionally sends a Will, then removes session-expiry and will-delay state, then clears the Will, then updates internal state, then disconnects. The adapter observes the broker's packet sequence as the completion signal chain.",
+      "passages": [
+        "P14",
+        "P17",
+        "P18",
+        "P24",
+        "P31",
+        "P37",
+        "P38",
+        "P39",
+        "P41"
+      ],
+      "authority": "Ordered source-side effects in handle_connect.c, handle_disconnect.c, and will_delay.c.",
+      "prediction": "Will likely pass the ORDERED_EFFECTS contract because the passages show a fixed order of side effects: optional send_will, then remove/clear steps, then state writes and disconnect. The later action wins for state transitions, and earlier effects are already visible when their completion steps occur. It may require careful adapter design to observe the sequencing through broker packets rather than internal variables.",
+      "completion_signal": "Broker CONNACK/DISCONNECT/PUBLISH packets corresponding to the reconnect/takeover sequence",
+      "observation": "probes/delay-and-expiry",
+      "limits": [
+        "No host-side branching from intermediate packets.",
+        "No scripting engine.",
+        "No sleep-based ordering assumptions."
+      ],
+      "decision_reason": "Timing-dependent; requires wall-clock waits rather than an order-based schedule.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Control-Flow",
+        "Communication-Bridge",
+        "Timing/Synchronization"
+      ]
+    }
+  ]
+}

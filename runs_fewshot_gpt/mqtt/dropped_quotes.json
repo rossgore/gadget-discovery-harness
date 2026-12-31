@@ -1,0 +1,15 @@
+{
+  "dropped": [
+    {
+      "passage": {
+        "id": "P01",
+        "source": "source: retain.c#L140-L149",
+        "location": "src/retain.c lines 140 to 149",
+        "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149",
+        "quote": "if(stored->payloadlen){\n\t\ta retainhier->retained = stored;\n\t\tdb__msg_store_ref_inc(retainhier->retained);\n#ifdef WITH_SYS_TREE\n\t\tdb.retained_count++;\n#endif\n\t}else{\n\t\tretainhier->retained = NULL;\n\t\tretain__clean_empty_hierarchy(retainhier);\n\t}",
+        "why_kept": "This conditional stores a retained pointer only when payload length is nonzero, and otherwise clears it and performs cleanup, which is relevant to memory-cell and conditional-effect contracts."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    }
+  ]
+}

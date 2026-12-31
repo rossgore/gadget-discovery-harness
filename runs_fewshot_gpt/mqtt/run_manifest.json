@@ -1,0 +1,80 @@
+{
+  "target_id": "mqtt",
+  "display_name": "MQTT (Mosquitto 2.0.22)",
+  "timestamp_utc": "2026-12-31T13:16:12.092130+00:00",
+  "provider": "openai",
+  "few_shot_mode": "leave-one-out",
+  "few_shot_sources": [
+    "redis",
+    "modbus"
+  ],
+  "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
+  "contracts_unchanged": true,
+  "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
+  "verified_passages": 44,
+  "dropped_quotes": 1,
+  "prerun_entries_sha256": "d8a1e8365578e964800f95515537118289763c2b0f0eaf74c3722f8790e9ab07",
+  "postrun_entries_sha256": "f1df37162fe8fb6a61b479489287df700898d092d8679af2142dea80c344575e",
+  "runner_server": "",
+  "runner_repetitions": 50,
+  "runner_seconds": 50.22,
+  "decision_stats": {
+    "total": 5,
+    "bound": 3,
+    "rejected": 2,
+    "deferred": 0,
+    "predictions_matched": 0,
+    "predictions_checked": 1
+  },
+  "evaluation": {
+    "ground_truth_count": 12,
+    "exact_matches": 5,
+    "bound_tp": 3,
+    "bound_fp": 0,
+    "bound_fn": 1,
+    "mismatches": [
+      {
+        "id": "MQTT-WILL-DISCARD-ON-PERSISTENT-TAKEOVER",
+        "expected": "bound",
+        "got": null
+      },
+      {
+        "id": "MQTT-WILL-ON-NETWORK-LOSS",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-TOPIC-MATCHING",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-SHARED-SUBSCRIPTION",
+        "expected": "rejected",
+        "got": null
+      },
+      {
+        "id": "MQTT-ACL-ON-WILL",
+        "expected": "deferred",
+        "got": null
+      },
+      {
+        "id": "MQTT-MAX-QUEUED-MESSAGES",
+        "expected": "deferred",
+        "got": null
+      },
+      {
+        "id": "MQTT-BRIDGE-REMAPPING",
+        "expected": "deferred",
+        "got": null
+      }
+    ],
+    "extra_candidates": [],
+    "bound_contracts": [
+      "MEMORY_CELL",
+      "RELEASE",
+      "SELECT_ON_EQUAL"
+    ],
+    "supports_latent_ir_control_flow": true
+  }
+}

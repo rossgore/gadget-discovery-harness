@@ -1,0 +1,154 @@
+{
+  "format": "gadget-contract/0.2-draft",
+  "target": {
+    "name": "Redis",
+    "version": "7.2.12",
+    "configuration": "default loopback server, persistence disabled (--save ''), no modules or scripts"
+  },
+  "entries": [
+    {
+      "id": "REDIS-MEMORY-CELL-STRING",
+      "contract": "MEMORY_CELL",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Use a plain string key as the cell. write: SET key value. read: GET key after the last action.",
+      "passages": [
+        "P05"
+      ],
+      "authority": "Verified passage P05 shows a write-path lookup and type/numeric decoding on stored string values, supporting a basic read/write cell model for string keys.",
+      "prediction": "Pass. Redis string keys are stored values, and GET should return the last value written to the same key without affecting other keys. This fits MEMORY_CELL with synchronous command completion.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "No scripting engine is used.",
+        "Host code must read only after the final command reply."
+      ],
+      "decision_reason": "The verified passage supports ordinary write-path handling for string values, and the target configuration is a default Redis server with scripts disabled.",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "REDIS-SELECT-ON-EQUAL-SET-GET",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Arm a slot with an arming-party key and a target key/value effect using SET with the GET option; present only a key through the command path that compares the supplied key to the armed key, without exposing the armed value to the presenting party.",
+      "passages": [
+        "P02"
+      ],
+      "authority": "Verified passage P02 shows a conditional branch on OBJ_SET_GET, which is the only passage here directly indicating a compare-like control path in string setting behavior.",
+      "prediction": "Fail. The verified source only establishes a flag-controlled branch in SET, not a keyed compare where the presenting party supplies only a key while the arming party hides the effect value. The construction would require the presenter to know or supply the written value, violating the presenting-party rule.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "The presenting party does not know the written value and may only supply a key.",
+        "No host-side branching on secret data.",
+        "No scripts or handlers."
+      ],
+      "decision_reason": "The source passage is too weak to establish a true select-on-equal gadget under the frozen contract rules; it shows a flag branch, not a verified hidden-key comparison protocol.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "REDIS-SUPPRESS-ON-EQUAL-SET-EXPIRE",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Arm a string write with an expiry-related effect path using SET and an expiration argument; present only a key through the compare path, then settle with the same action for both outcomes.",
+      "passages": [
+        "P01",
+        "P02"
+      ],
+      "authority": "Verified passage P01 shows expiry validation before later write effects, and P02 shows a conditional branch in SET behavior.",
+      "prediction": "Fail. The passages show expiration gating and flag-based branching, but not a verified suppress-on-equal protocol where the same settle action deterministically suppresses or enables an armed effect based on equality. Also, the target completion is synchronous, so the protocol would need an explicit RESP reply rather than timing-based settling.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "The presenting party does not know the written value and may only supply a key.",
+        "No sleep or timing dependence when completion is required.",
+        "No scripting engine, no host-side branching on secret data."
+      ],
+      "decision_reason": "There is no verified passage establishing the required equal/not-equal semantics for suppression, only a timing-related expiry gate and a conditional branch in SET.",
+      "taxonomy": [
+        "Control-Flow",
+        "Timing/Synchronization",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "REDIS-RELEASE-STRING-KEY",
+      "contract": "RELEASE",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Arm a string write path, then release by issuing a normal command sequence that abandons the armed effect before any compare or apply step; afterwards read the key.",
+      "passages": [
+        "P05"
+      ],
+      "authority": "Verified passage P05 documents the lookup/write path for string values, which is the closest supported source basis for a string-cell release candidate.",
+      "prediction": "Fail. Redis commands do not expose a verified release operation in the provided passages, so there is no evidence that an armed string effect can be withdrawn so that it has no effect, then or later. A normal write would still take effect immediately instead of being released.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "No scripting engine is used.",
+        "No host-side branching on secret data.",
+        "Release must be a concrete protocol action; none is verified here."
+      ],
+      "decision_reason": "The verified passages do not describe any release semantic for string writes; they only describe ordinary write-path lookup and validation.",
+      "taxonomy": [
+        "Control-Flow",
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "REDIS-COMBINE-BITS-BITOP",
+      "contract": "COMBINE_BITS",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Write two source string keys as byte cells, then invoke BITOP AND or XOR into a third key; read the result only after the command reply.",
+      "passages": [
+        "P07"
+      ],
+      "authority": "Verified passage P07 shows bitopCommand operating on a target key and source objects, which directly matches a stored-value bitwise combine candidate.",
+      "prediction": "Pass. BITOP is designed to compute bitwise operations over stored strings and place the result into a target key. That matches the contract's AND/XOR combine behavior, with the input keys unchanged and synchronous completion via the server reply.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "No scripting engine is used.",
+        "The combine operation must use stored keys, not host-side arithmetic.",
+        "Read only after the command reply."
+      ],
+      "decision_reason": "P07 is the strongest verified passage for a true combine gadget on Redis strings, and the configuration excludes scripts/modules that would complicate the path.",
+      "taxonomy": [
+        "Arithmetic/Computation",
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "REDIS-ORDERED-EFFECTS-PIPELINE",
+      "contract": "ORDERED_EFFECTS",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Issue two writes to the same key in a fixed schedule, then read the key after both replies. The later write should win if Redis applies commands in order.",
+      "passages": [
+        "P09",
+        "P10"
+      ],
+      "authority": "Verified passages P09 and P10 document ordering-sensitive handling and explicit side-effect feeding before later dispatch, supporting an ordered-effects candidate.",
+      "prediction": "Pass. Redis processes commands serially on the loopback server, so when two writes reach the same key the later command should win and be visible by the final read. This can be tested without sleeps or intermediate branching.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "The host must keep a fixed schedule and not branch on intermediate results.",
+        "No sleep or timing dependence is needed because completion is synchronous."
+      ],
+      "decision_reason": "The passages support ordered command effects, and the target is a single Redis instance where later writes should overwrite earlier ones deterministically.",
+      "taxonomy": [
+        "Composition/Chaining",
+        "Timing/Synchronization"
+      ]
+    }
+  ]
+}

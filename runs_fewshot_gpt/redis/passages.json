@@ -1,0 +1,134 @@
+{
+  "format": "gadget-passages/0.1-draft",
+  "target": "Redis 7.2.12",
+  "provider": "openai",
+  "corpus_files": [
+    {
+      "file": "corpus/t_string_excerpt.c",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "sha256": "9c0da2ad07e3a6269c8e44de554838251ecb1447a2e827e64f3e2e4a75e1a190"
+    },
+    {
+      "file": "corpus/bitops_excerpt.c",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "sha256": "290f50cb6a4766843b9ede9af3a4e95681576134b4288bc6b8d453381a414cef"
+    },
+    {
+      "file": "corpus/eval_excerpt.c",
+      "source": "Redis 7.2.12 src/eval.c",
+      "sha256": "b478a3d8a73cc4591ffe92cc1e4543dba313fb7c275e7e5c8b4548be6c70a3da"
+    }
+  ],
+  "passages": [
+    {
+      "id": "P01",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "setGenericCommand",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "if (expire && getExpireMillisecondsOrReply(c, expire, flags, unit, &milliseconds) != C_OK) {\n        return;\n    }",
+      "why_kept": "This documents a timing-dependent gate where an expiration argument is validated before any later write effect can proceed.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P02",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "setGenericCommand",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "if (flags & OBJ_SET_GET) {",
+      "why_kept": "This shows a conditional branch that can alter command behavior based on a flag, which is relevant to select-on-condition style effects.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P03",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "checkStringLength",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "if (mustObeyClient(c))\n        return C_OK;",
+      "why_kept": "This indicates a client-dependent exception to a length check, which is a limits-related departure that may affect whether later writes are allowed.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P04",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "checkStringLength",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "/* 'uint64_t' cast is there just to prevent undefined behavior on overflow */",
+      "why_kept": "This documents an arithmetic boundary and overflow-related implementation detail that can matter when scanning for byte-cell or computation behaviors.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P05",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "incrDecrCommand",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "o = lookupKeyWrite(c->db,c->argv[1]);\n    if (checkType(c,o,OBJ_STRING)) return;\n    if (getLongLongFromObjectOrReply(c,o,&value,NULL) != C_OK) return;",
+      "why_kept": "This is a write-path lookup followed by type and numeric decoding checks, relevant to conditional effects on stored string values and to possible read/write sequencing.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P06",
+      "source": "Redis 7.2.12 src/t_string.c",
+      "location": "incrDecrCommand",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/t_string.c",
+      "quote": "oldvalue = value;\n    if ((incr < 0 && oldvalue < 0 && incr < (LLONG_MIN-oldvalue)) ||",
+      "why_kept": "This captures arithmetic on stored values with an overflow-sensitive conditional, which is relevant to computation behaviors and potential edge-case departures.",
+      "verified_file": "corpus/t_string_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P07",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "bitopCommand(client *c)",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "void bitopCommand(client *c) {\n    char *opname = c->argv[1]->ptr;\n    robj *o, *targetkey = c->argv[2];\n    unsigned long op, j, numkeys;\n    robj **objects;      /* Array of source objects. */\n    unsigned char **src; /* Array of source strings pointers. */\n    unsigned long *len, maxlen = 0; /* Array of length of src strings,\n                                       and max len. */\n    unsigned long minlen = 0;    /* Min len among the input keys. */\n    unsigned char *res = NULL; /* Resulting string. */\n\n    /* Parse the operation name. */",
+      "why_kept": "This shows the BITOP command operating on a target key and source objects, which is relevant to combining stored byte cells bitwise and to ordered multi-key effects.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P08",
+      "source": "Redis 7.2.12 src/bitops.c",
+      "location": "setbitCommand(client *c)",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+      "quote": "void setbitCommand(client *c) {\n    robj *o;\n    char *err = \"bit is not an integer or out of range\";\n    uint64_t bitoffset;\n    ssize_t byte, bit;\n    int byteval, bitval;\n    long on;\n\n    if (getBitOffsetFromArgument(c,c->argv[2],&bitoffset,0,0) != C_OK)\n        return;",
+      "why_kept": "This shows SETBIT parsing a bit offset argument and gating execution on validation, which is relevant to stored-byte mutation and conditional effect limits.",
+      "verified_file": "corpus/bitops_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P09",
+      "source": "Redis 7.2.12 src/eval.c",
+      "location": "lines 2-8",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/eval.c",
+      "quote": "/* Explicitly feed monitor here so that lua commands appear after their\n     * script command. */",
+      "why_kept": "This documents an ordering-dependent effect in command handling, relevant to ordered-effects and fixed-schedule style behaviors.",
+      "verified_file": "corpus/eval_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P10",
+      "source": "Redis 7.2.12 src/eval.c",
+      "location": "lines 4-8",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/eval.c",
+      "quote": "replicationFeedMonitors(c,server.monitors,c->db->id,c->argv,c->argc);",
+      "why_kept": "This is an explicit side-effecting call that feeds monitors before the subsequent dispatch, which may matter for ordered or suppressed effects.",
+      "verified_file": "corpus/eval_excerpt.c",
+      "verified_match": "exact"
+    },
+    {
+      "id": "P11",
+      "source": "Redis 7.2.12 src/eval.c",
+      "location": "lines 5-8",
+      "url": "https://github.com/redis/redis/blob/7.2.12/src/eval.c",
+      "quote": "if (!(c->flags & CLIENT_LUA_DEBUG))\n        evalGenericCommand(c,0);\n    else\n        evalGenericCommandWithDebugging(c,0);",
+      "why_kept": "This shows a flag-controlled branch selecting between two execution paths, relevant to conditional behavior and implementation-dependent effects.",
+      "verified_file": "corpus/eval_excerpt.c",
+      "verified_match": "exact"
+    }
+  ]
+}
