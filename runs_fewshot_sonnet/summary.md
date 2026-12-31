@@ -5,7 +5,7 @@ Every target ran against the same frozen `contracts.json` and `entry.schema.json
 | Target | Provider | Verified passages | Candidates | Bound | Rejected | Deferred | Predictions matched | Ground-truth match | Latent IR control flow |
 |---|---|---:|---:|---:|---:|---:|---|---|---|
 | MQTT (Mosquitto 2.0.22) | openai | 56 | 10 | 8 | 0 | 2 | 1/8 | 4/12 | yes |
-| Redis 7.2.12 | openai | 16 | 12 | 6 | 3 | 3 | 6/8 | 5/6 | yes |
+| Redis 7.2.12 | openai | 16 | 12 | 6 | 3 | 3 | 6/9 | 5/6 | yes |
 | Modbus (OpenPLC v4.4.1) | openai | 37 | 14 | 3 | 7 | 4 | 7/10 | 5/9 | no |
 
 ## Bound contracts by target

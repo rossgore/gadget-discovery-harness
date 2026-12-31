@@ -8,7 +8,7 @@ import unittest
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from harness.decider import decide_entries, evaluate_against_ground_truth
+from harness.decider import _predicts_bind, decide_entries, evaluate_against_ground_truth
 from harness.llm import CommandProvider, _extract_json
 from harness.verifier import load_corpus_files, sha256_file, validate_entries, verify_passages
 
@@ -71,6 +71,12 @@ class ProviderAndDeciderTests(unittest.TestCase):
         ev = evaluate_against_ground_truth(decided, ROOT / "targets/redis/ground_truth.json")
         self.assertEqual(ev["bound_tp"], 1)
         self.assertEqual(ev["bound_fp"], 0)
+
+    def test_predicts_bind_parses_loto_prediction_phrasings(self):
+        self.assertEqual(_predicts_bind("Will likely pass all four MEMORY_CELL cases."), "bound")
+        self.assertEqual(_predicts_bind("Proposed to pass MEMORY_CELL on %QW."), "bound")
+        self.assertEqual(_predicts_bind("Proposed to fail COMBINE_BITS because mask is client-supplied."), "rejected")
+        self.assertEqual(_predicts_bind("Unary NOT does not satisfy two-cell COMBINE_BITS."), "rejected")
 
 
 class LiveRunManifestTests(unittest.TestCase):

@@ -17,6 +17,8 @@ def _predicts_bind(prediction_text):
         return "rejected"
     reject_markers = (
         "will fail",
+        "proposed to fail",
+        "does not satisfy",
         "will not meet",
         "cannot ",
         "rejected",
@@ -40,6 +42,8 @@ def _predicts_bind(prediction_text):
         return "rejected"
     bind_markers = (
         "will pass",
+        "will likely pass",
+        "proposed to pass",
         "should pass",
         "passes ",
         "binds",

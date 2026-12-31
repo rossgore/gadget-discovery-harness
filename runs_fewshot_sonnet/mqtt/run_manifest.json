@@ -1,7 +1,7 @@
 {
   "target_id": "mqtt",
   "display_name": "MQTT (Mosquitto 2.0.22)",
-  "timestamp_utc": "2026-12-31T13:20:27.626271+00:00",
+  "timestamp_utc": "2026-12-31T13:34:13.463173+00:00",
   "provider": "openai",
   "few_shot_mode": "leave-one-out",
   "few_shot_sources": [

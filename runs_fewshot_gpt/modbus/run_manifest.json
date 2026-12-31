@@ -1,7 +1,7 @@
 {
   "target_id": "modbus",
   "display_name": "Modbus (OpenPLC v4.4.1)",
-  "timestamp_utc": "2026-12-31T13:17:02.820590+00:00",
+  "timestamp_utc": "2026-12-31T13:34:13.459891+00:00",
   "provider": "openai",
   "few_shot_mode": "leave-one-out",
   "few_shot_sources": [
@@ -23,8 +23,8 @@
     "bound": 1,
     "rejected": 3,
     "deferred": 2,
-    "predictions_matched": 0,
-    "predictions_checked": 0
+    "predictions_matched": 2,
+    "predictions_checked": 4
   },
   "evaluation": {
     "ground_truth_count": 9,
