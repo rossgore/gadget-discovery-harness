@@ -98,7 +98,7 @@
   "shared_subscription_orders": {
     "ABCABCABC": 50
   },
-  "seconds": 50.31,
+  "seconds": 50.17,
   "decisions": {
     "MQTT-RETAINED-WILL": {
       "match_contracts": [

@@ -1,7 +1,7 @@
 {
   "target_id": "mqtt",
   "display_name": "MQTT (Mosquitto 2.0.22)",
-  "timestamp_utc": "2026-12-31T13:34:13.463173+00:00",
+  "timestamp_utc": "2026-12-31T13:53:46.275779+00:00",
   "provider": "openai",
   "few_shot_mode": "leave-one-out",
   "few_shot_sources": [
@@ -11,24 +11,24 @@
   "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
   "contracts_unchanged": true,
   "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
-  "verified_passages": 56,
+  "verified_passages": 54,
   "dropped_quotes": 1,
-  "prerun_entries_sha256": "aa94e18663bc1d7bd5621fb9dc4f9625ff6b500c57ecb22f1a462e528389b8ee",
-  "postrun_entries_sha256": "687850067a7b2e3a4f39d0c3796388081d0320531dc2ceadd43213f1e76f1d5f",
+  "prerun_entries_sha256": "239c6eb6e3ec65badb321d98d87a972ef0ac39bbcccc22deb449c048d60e29ac",
+  "postrun_entries_sha256": "0c2baf64ceb7eddeae4bd6fbd3d47100c255cf4a29708fc4ba4d4ca4d06b5705",
   "runner_server": "",
   "runner_repetitions": 50,
-  "runner_seconds": 50.31,
+  "runner_seconds": 50.17,
   "decision_stats": {
-    "total": 10,
-    "bound": 8,
-    "rejected": 0,
-    "deferred": 2,
-    "predictions_matched": 1,
+    "total": 13,
+    "bound": 7,
+    "rejected": 1,
+    "deferred": 5,
+    "predictions_matched": 6,
     "predictions_checked": 8
   },
   "evaluation": {
     "ground_truth_count": 12,
-    "exact_matches": 4,
+    "exact_matches": 5,
     "bound_tp": 4,
     "bound_fp": 0,
     "bound_fn": 0,
@@ -40,11 +40,6 @@
       },
       {
         "id": "MQTT-TOPIC-MATCHING",
-        "expected": "rejected",
-        "got": null
-      },
-      {
-        "id": "MQTT-SHARED-SUBSCRIPTION",
         "expected": "rejected",
         "got": null
       },
@@ -75,8 +70,11 @@
       }
     ],
     "extra_candidates": [
-      "MOSQ-WILL-RETAIN-ORDERED-EFFECTS",
-      "MOSQ-SHARED-SUB-FIXED-SCHEDULE"
+      "MOSQ-RETAIN-LAST-WRITE-WINS",
+      "MOSQ-ZERO-PAYLOAD-SUPPRESS",
+      "MOSQ-ACL-SUPPRESS-ON-EQUAL",
+      "MOSQ-CONNACK-ORDERED-EFFECTS",
+      "MOSQ-FIXED-SCHEDULE-CHECK"
     ],
     "bound_contracts": [
       "MEMORY_CELL",

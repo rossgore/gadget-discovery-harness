@@ -1,7 +1,7 @@
 {
   "target_id": "redis",
   "display_name": "Redis 7.2.12",
-  "timestamp_utc": "2026-12-31T13:34:13.457992+00:00",
+  "timestamp_utc": "2026-12-31T13:49:25.244780+00:00",
   "provider": "openai",
   "few_shot_mode": "leave-one-out",
   "few_shot_sources": [
@@ -11,20 +11,20 @@
   "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
   "contracts_unchanged": true,
   "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
-  "verified_passages": 11,
+  "verified_passages": 10,
   "dropped_quotes": 0,
-  "prerun_entries_sha256": "652027e5d438215bfb788e96f43cac2e5589103e9fe6d55af31f0e0fcad4fc41",
-  "postrun_entries_sha256": "dfd96c8867218e10cce53188f42e412b80877a8f7750e3185181fd80003c907e",
+  "prerun_entries_sha256": "14db4bfd3619e2ecf6f9a3c1d7ce4b7ddb6d6cac8d9523c55fa943e849894653",
+  "postrun_entries_sha256": "7aa518e83a7d21288ec3323bab347a738b71a0c56b4a77b8194ca66018e4d237",
   "runner_server": "Redis 7.2.12",
   "runner_repetitions": 50,
   "runner_seconds": 0.31,
   "decision_stats": {
-    "total": 6,
-    "bound": 2,
+    "total": 5,
+    "bound": 3,
     "rejected": 2,
-    "deferred": 2,
+    "deferred": 0,
     "predictions_matched": 4,
-    "predictions_checked": 4
+    "predictions_checked": 5
   },
   "evaluation": {
     "ground_truth_count": 6,
@@ -44,10 +44,7 @@
         "got": null
       }
     ],
-    "extra_candidates": [
-      "REDIS-RELEASE-STRING-KEY",
-      "REDIS-ORDERED-EFFECTS-PIPELINE"
-    ],
+    "extra_candidates": [],
     "bound_contracts": [
       "COMBINE_BITS",
       "MEMORY_CELL"

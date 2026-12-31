@@ -1,3 +1,15 @@
 {
-  "dropped": []
+  "dropped": [
+    {
+      "passage": {
+        "id": "P05",
+        "source": "Redis 7.2.12 src/bitops.c",
+        "location": "setbitCommand, error string and argument parsing guard",
+        "url": "https://github.com/redis/redis/blob/7.2.12/src/bitops.c",
+        "quote": "char *err = \"bit is not an integer or out of range\";\n    …\n    if (getBitOffsetFromArgument(c,c->argv[2],&bitoffset,0,0) != C_OK)\n        return;",
+        "why_kept": "The early-return guard on offset validation documents a control-flow limit: an out-of-range offset silently aborts the SETBIT without mutation, which is a departure from unconditional write behavior relevant to SUPPRESS_ON_EQUAL and boundary-condition analysis."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    }
+  ]
 }

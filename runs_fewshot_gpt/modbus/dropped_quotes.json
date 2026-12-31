@@ -1,3 +1,81 @@
 {
-  "dropped": []
+  "dropped": [
+    {
+      "passage": {
+        "id": "P01",
+        "source": "source: simple_modbus.py#L845-L864",
+        "location": "lines 845-864",
+        "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb9540c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864",
+        "quote": "\"Set holding register values to appropriate OpenPLC buffer based on address segmentation.\"",
+        "why_kept": "This documents a write path from Modbus holding registers into an OpenPLC buffer, which is relevant to storage-like gadget behavior."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    },
+    {
+      "passage": {
+        "id": "P02",
+        "source": "source: simple_modbus.py#L845-L864",
+        "location": "lines 845-864",
+        "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb95406c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864",
+        "quote": "\"Note: While journal writes are thread-safe, this method still uses mutex because\n        partial DINT/LINT updates require read-modify-write (RMW) operations. The mutex\n        ensures consistency between the read and subsequent write for multi-word values.\n        Simple QW/MW writes don't strictly need the mutex, but we keep it for RMW safety.\"",
+        "why_kept": "This explicitly describes read-modify-write behavior, mutex protection, and timing-sensitive consistency for multi-word updates."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    },
+    {
+      "passage": {
+        "id": "P03",
+        "source": "source: simple_modbus.py#L845-L864",
+        "location": "lines 845-864",
+        "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb9540c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864",
+        "quote": "\"address = address - 1  # Modbus addresses are 1-based\"",
+        "why_kept": "This records an address translation rule that affects how writes are mapped to storage cells."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    },
+    {
+      "passage": {
+        "id": "P04",
+        "source": "source: simple_modbus.py#L845-L864",
+        "location": "lines 845-864",
+        "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb9540c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864",
+        "quote": "\"Outside the image: exception 02, never a plausible zero -- a client\n        cannot tell a real 0 from an address the device does not have.\"",
+        "why_kept": "This documents an implementation limit and an address-validation semantic that distinguishes out-of-range behavior from real zero values."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    },
+    {
+      "passage": {
+        "id": "P05",
+        "source": "source: simple_modbus.py#L845-L864",
+        "location": "lines 845-864",
+        "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb9540c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864",
+        "quote": "\"if out_of_range(address, len(values), self.total_registers):\n            return ExcCodes.ILLEGAL_ADDRESS\"",
+        "why_kept": "This shows a conditional effect on invalid addresses, useful for spotting selection/suppression behavior and boundary-dependent effects."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    },
+    {
+      "passage": {
+        "id": "P06",
+        "source": "source: simple_modbus.py#L845-L864",
+        "location": "lines 845-864",
+        "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb9540c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864",
+        "quote": "\"if not self.safe_buffer_access.is_valid:\n            if logger:\n                logger.error(f\"Safe buffer access not valid: {self.safe_buffer_access.error_msg}\")\n            return None\"",
+        "why_kept": "This documents a guard that suppresses the write path when a validity check fails, which is relevant to conditional suppression and implementation limits."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    },
+    {
+      "passage": {
+        "id": "P07",
+        "source": "source: simple_modbus.py#L845-L864",
+        "location": "lines 845-864",
+        "url": "https://github.com/Autonomy-Logic/openplc-runtime/blob/fe0ccceb9540c3ad35ad9aa6490966b8cd09be7/core/src/drivers/plugins/python/modbus_slave/simple_modbus.py#L845-L864",
+        "quote": "\"# Mutex needed for read-modify-write consistency on partial DINT/LINT updates\"",
+        "why_kept": "This is a direct note about ordering and atomicity concerns for partial multi-word updates, which may affect latent computation behavior."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    }
+  ]
 }

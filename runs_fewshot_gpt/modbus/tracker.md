@@ -4,14 +4,14 @@ Target: OpenPLC Runtime v4 v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2 (Modbus
 
 | Candidate | Taxonomy | Contract | Passages | Predicted | Tested | Status |
 |---|---|---|---|---|---|---|
-| OPENPLC-MEMORY-CELL-READ-WRITE | Read/Write, Communication-Bridge | MEMORY_CELL | P02, P03, P04, P10, P23 | yes | yes | bound |
-| OPENPLC-SELECT-ON-EQUAL | Control-Flow, Security-Processing, Communication-Bridge | SELECT_ON_EQUAL | P15, P19, P23, P24 | yes | yes | rejected |
-| OPENPLC-SUPPRESS-ON-EQUAL | Control-Flow, Timing/Synchronization, Security-Processing, Communication-Bridge | SUPPRESS_ON_EQUAL | P12, P13, P15, P21, P22 | yes | no | deferred |
-| OPENPLC-RELEASE | Control-Flow, Timing/Synchronization, I/O and Side-Effect | RELEASE | P15, P18, P19, P21 | yes | no | deferred |
-| OPENPLC-COMBINE-BITS | Arithmetic/Computation, Read/Write, Communication-Bridge | COMBINE_BITS | P05, P06, P24 | yes | yes | rejected |
-| OPENPLC-ORDERED-EFFECTS | Composition/Chaining, Timing/Synchronization, Read/Write, Communication-Bridge | ORDERED_EFFECTS | P03, P04, P06, P07, P21, P22 | yes | yes | rejected |
+| OPLC-MEM-001 | Read/Write, Timing/Synchronization | MEMORY_CELL | P11, P17, P04, P02 | yes | yes | bound |
+| OPLC-COMB-001 | Arithmetic/Computation, Read/Write | COMBINE_BITS | P05, P06, P21, P19 | yes | yes | rejected |
+| OPLC-ORDER-001 | Composition/Chaining, Timing/Synchronization, Read/Write | ORDERED_EFFECTS | P03, P04, P06, P07, P16, P17 | yes | yes | rejected |
+| OPLC-CTRL-001 | Control-Flow, Security-Processing, Communication-Bridge | SELECT_ON_EQUAL | P09, P12, P13, P18, P20 | yes | yes | rejected |
+| OPLC-SUP-001 | Control-Flow, Timing/Synchronization, Security-Processing | SUPPRESS_ON_EQUAL | P12, P13, P18, P16 | yes | no | deferred |
+| OPLC-REL-001 | Control-Flow, Timing/Synchronization, Read/Write | RELEASE | P16, P17, P11 | yes | no | deferred |
 
-Totals: 1 bound, 2 deferred, 3 rejected. Verified passages: 26.
+Totals: 1 bound, 2 deferred, 3 rejected. Verified passages: 23.
 Bound contracts: MEMORY_CELL.
 Ground-truth exact matches: 4/9.
 Supports Latent IR control flow without host branching: no.

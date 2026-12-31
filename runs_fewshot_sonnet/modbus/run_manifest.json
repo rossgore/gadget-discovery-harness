@@ -1,7 +1,7 @@
 {
   "target_id": "modbus",
   "display_name": "Modbus (OpenPLC v4.4.1)",
-  "timestamp_utc": "2026-12-31T13:34:13.469187+00:00",
+  "timestamp_utc": "2026-12-31T13:57:19.820115+00:00",
   "provider": "openai",
   "few_shot_mode": "leave-one-out",
   "few_shot_sources": [
@@ -11,33 +11,28 @@
   "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
   "contracts_unchanged": true,
   "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
-  "verified_passages": 37,
+  "verified_passages": 36,
   "dropped_quotes": 0,
-  "prerun_entries_sha256": "1cc8d615ba107c26b4f7a48070804fb110de070f57c80990518f989e854947a0",
-  "postrun_entries_sha256": "2fdc51ea8b334d2db35ec4a001dd69675a41c05812bfe34be7438bdec6d5b00b",
+  "prerun_entries_sha256": "403d4925eaea8857549eece12740f70d6a786f5372b36ba7a91aed603c991baf",
+  "postrun_entries_sha256": "4ed714d13bae45e5ce507c741c3855f142e07b903140cb42d21e292dbe294887",
   "runner_server": "OpenPLC Runtime v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2, empty control program",
   "runner_repetitions": 50,
-  "runner_seconds": 0.37,
+  "runner_seconds": 0.36,
   "decision_stats": {
-    "total": 14,
-    "bound": 3,
-    "rejected": 7,
-    "deferred": 4,
-    "predictions_matched": 7,
-    "predictions_checked": 10
+    "total": 13,
+    "bound": 4,
+    "rejected": 4,
+    "deferred": 5,
+    "predictions_matched": 5,
+    "predictions_checked": 8
   },
   "evaluation": {
     "ground_truth_count": 9,
     "exact_matches": 5,
-    "bound_tp": 1,
+    "bound_tp": 2,
     "bound_fp": 0,
-    "bound_fn": 2,
+    "bound_fn": 1,
     "mismatches": [
-      {
-        "id": "MODBUS-COILS",
-        "expected": "bound",
-        "got": null
-      },
       {
         "id": "MODBUS-READ-ONLY-TABLES",
         "expected": "rejected",
@@ -52,13 +47,19 @@
         "id": "MODBUS-SEGMENTED-MULTIWORD-RMW",
         "expected": "bound",
         "got": null
+      },
+      {
+        "id": "MODBUS-READ-FIFO-QUEUE",
+        "expected": "rejected",
+        "got": null
       }
     ],
     "extra_candidates": [
-      "OPENPLC-OUT-OF-RANGE-SUPPRESS",
-      "OPENPLC-JOURNAL-ORDERED-EFFECTS",
-      "OPENPLC-SAFE-BUFFER-RELEASE",
-      "OPENPLC-JOURNAL-FIXED-SCHEDULE"
+      "OPENPLC-FC22-OUT-OF-RANGE-SUPPRESS-ON-EQUAL",
+      "OPENPLC-FC24-FIFO-FIXED-SCHEDULE",
+      "OPENPLC-JOURNAL-RELEASE",
+      "OPENPLC-FC03-FC06-ORDERED-EFFECTS-LAST-WRITE-WINS",
+      "OPENPLC-FXMAPPER-FUNCTION-CODE-ROUTING-SUPPRESS"
     ],
     "bound_contracts": [
       "MEMORY_CELL"

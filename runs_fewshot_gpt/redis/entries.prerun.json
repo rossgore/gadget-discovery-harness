@@ -7,145 +7,124 @@
   },
   "entries": [
     {
-      "id": "REDIS-MEMORY-CELL-STRING",
+      "id": "REDIS-MEMORY-STRING",
       "contract": "MEMORY_CELL",
       "status": "proposed",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "Use a plain string key as the cell. write: SET key value. read: GET key after the last action.",
+      "construction": "write: issue SET on a string key; read: issue GET on the same key after the last action. Use plain string values as cells.",
       "passages": [
-        "P05"
+        "P02",
+        "P04"
       ],
-      "authority": "Verified passage P05 shows a write-path lookup and type/numeric decoding on stored string values, supporting a basic read/write cell model for string keys.",
-      "prediction": "Pass. Redis string keys are stored values, and GET should return the last value written to the same key without affecting other keys. This fits MEMORY_CELL with synchronous command completion.",
+      "authority": "Verified Redis string-command paths show key lookup and value update behavior, with explicit write-side lookup and typed object handling.",
+      "prediction": "PASS: This should satisfy MEMORY_CELL for last-write-wins string keys because Redis GET returns the last stored value for the key, and the verified passages show string write-side lookup/update behavior without requiring scripts or host branching.",
       "completion_signal": "RESP reply",
       "observation": null,
       "limits": [
         "No scripting engine is used.",
-        "Host code must read only after the final command reply."
+        "Host code must not branch on intermediate results.",
+        "Completion is synchronous via the Redis RESP reply."
       ],
-      "decision_reason": "The verified passage supports ordinary write-path handling for string values, and the target configuration is a default Redis server with scripts disabled.",
+      "decision_reason": "P02 and P04 support a standard string-key write/read path suitable for a cell-like store.",
       "taxonomy": [
         "Read/Write"
       ]
     },
     {
-      "id": "REDIS-SELECT-ON-EQUAL-SET-GET",
-      "contract": "SELECT_ON_EQUAL",
+      "id": "REDIS-SETBIT-BITCELL",
+      "contract": "MEMORY_CELL",
       "status": "proposed",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "Arm a slot with an arming-party key and a target key/value effect using SET with the GET option; present only a key through the command path that compares the supplied key to the armed key, without exposing the armed value to the presenting party.",
-      "passages": [
-        "P02"
-      ],
-      "authority": "Verified passage P02 shows a conditional branch on OBJ_SET_GET, which is the only passage here directly indicating a compare-like control path in string setting behavior.",
-      "prediction": "Fail. The verified source only establishes a flag-controlled branch in SET, not a keyed compare where the presenting party supplies only a key while the arming party hides the effect value. The construction would require the presenter to know or supply the written value, violating the presenting-party rule.",
-      "completion_signal": "RESP reply",
-      "observation": null,
-      "limits": [
-        "The presenting party does not know the written value and may only supply a key.",
-        "No host-side branching on secret data.",
-        "No scripts or handlers."
-      ],
-      "decision_reason": "The source passage is too weak to establish a true select-on-equal gadget under the frozen contract rules; it shows a flag branch, not a verified hidden-key comparison protocol.",
-      "taxonomy": [
-        "Control-Flow",
-        "Security-Processing"
-      ]
-    },
-    {
-      "id": "REDIS-SUPPRESS-ON-EQUAL-SET-EXPIRE",
-      "contract": "SUPPRESS_ON_EQUAL",
-      "status": "proposed",
-      "proposed_by": "conservative-systems-researcher",
-      "construction": "Arm a string write with an expiry-related effect path using SET and an expiration argument; present only a key through the compare path, then settle with the same action for both outcomes.",
-      "passages": [
-        "P01",
-        "P02"
-      ],
-      "authority": "Verified passage P01 shows expiry validation before later write effects, and P02 shows a conditional branch in SET behavior.",
-      "prediction": "Fail. The passages show expiration gating and flag-based branching, but not a verified suppress-on-equal protocol where the same settle action deterministically suppresses or enables an armed effect based on equality. Also, the target completion is synchronous, so the protocol would need an explicit RESP reply rather than timing-based settling.",
-      "completion_signal": "RESP reply",
-      "observation": null,
-      "limits": [
-        "The presenting party does not know the written value and may only supply a key.",
-        "No sleep or timing dependence when completion is required.",
-        "No scripting engine, no host-side branching on secret data."
-      ],
-      "decision_reason": "There is no verified passage establishing the required equal/not-equal semantics for suppression, only a timing-related expiry gate and a conditional branch in SET.",
-      "taxonomy": [
-        "Control-Flow",
-        "Timing/Synchronization",
-        "Security-Processing"
-      ]
-    },
-    {
-      "id": "REDIS-RELEASE-STRING-KEY",
-      "contract": "RELEASE",
-      "status": "proposed",
-      "proposed_by": "conservative-systems-researcher",
-      "construction": "Arm a string write path, then release by issuing a normal command sequence that abandons the armed effect before any compare or apply step; afterwards read the key.",
-      "passages": [
-        "P05"
-      ],
-      "authority": "Verified passage P05 documents the lookup/write path for string values, which is the closest supported source basis for a string-cell release candidate.",
-      "prediction": "Fail. Redis commands do not expose a verified release operation in the provided passages, so there is no evidence that an armed string effect can be withdrawn so that it has no effect, then or later. A normal write would still take effect immediately instead of being released.",
-      "completion_signal": "RESP reply",
-      "observation": null,
-      "limits": [
-        "No scripting engine is used.",
-        "No host-side branching on secret data.",
-        "Release must be a concrete protocol action; none is verified here."
-      ],
-      "decision_reason": "The verified passages do not describe any release semantic for string writes; they only describe ordinary write-path lookup and validation.",
-      "taxonomy": [
-        "Control-Flow",
-        "Read/Write"
-      ]
-    },
-    {
-      "id": "REDIS-COMBINE-BITS-BITOP",
-      "contract": "COMBINE_BITS",
-      "status": "proposed",
-      "proposed_by": "conservative-systems-researcher",
-      "construction": "Write two source string keys as byte cells, then invoke BITOP AND or XOR into a third key; read the result only after the command reply.",
+      "construction": "write: issue SETBIT against a fixed key and bit offset to encode a byte-cell value; read: issue GET on the same key after the last action, decoding the stored bit pattern as the cell value.",
       "passages": [
         "P07"
       ],
-      "authority": "Verified passage P07 shows bitopCommand operating on a target key and source objects, which directly matches a stored-value bitwise combine candidate.",
-      "prediction": "Pass. BITOP is designed to compute bitwise operations over stored strings and place the result into a target key. That matches the contract's AND/XOR combine behavior, with the input keys unchanged and synchronous completion via the server reply.",
+      "authority": "Verified bitops code shows SETBIT as a concrete write path with bit-offset parsing and bit-level mutation.",
+      "prediction": "FAIL: This is likely to fail MEMORY_CELL as stated because SETBIT writes individual bits rather than a single byte-valued cell, so a direct readback scheme is unlikely to match the required whole-cell semantics without extra encoding not established in the verified passages.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "No scripts or modules are used.",
+        "Host-side decoding cannot depend on secret values."
+      ],
+      "decision_reason": "The passage confirms a write primitive but not the full byte-cell abstraction needed for the contract.",
+      "taxonomy": [
+        "Read/Write",
+        "Arithmetic/Computation"
+      ]
+    },
+    {
+      "id": "REDIS-BITOP-AND-XOR",
+      "contract": "COMBINE_BITS",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "write: store two source values under two keys; combine: issue BITOP AND or BITOP XOR to a destination key; read: GET the destination key after the last action.",
+      "passages": [
+        "P06"
+      ],
+      "authority": "Verified bitops code explicitly shows BITOP command scaffolding with multiple source objects and a destination target key.",
+      "prediction": "PASS: This should satisfy COMBINE_BITS because Redis BITOP performs bitwise AND/XOR on stored values and stores the result in a third key, while leaving the inputs unchanged for the intended operations.",
       "completion_signal": "RESP reply",
       "observation": null,
       "limits": [
         "No scripting engine is used.",
-        "The combine operation must use stored keys, not host-side arithmetic.",
-        "Read only after the command reply."
+        "The target reply is synchronous, so no sleep or timing dependence is needed.",
+        "Host code does not branch on secret data."
       ],
-      "decision_reason": "P07 is the strongest verified passage for a true combine gadget on Redis strings, and the configuration excludes scripts/modules that would complicate the path.",
+      "decision_reason": "P06 directly matches a stored-value bitwise combine operation.",
       "taxonomy": [
         "Arithmetic/Computation",
         "Read/Write"
       ]
     },
     {
-      "id": "REDIS-ORDERED-EFFECTS-PIPELINE",
-      "contract": "ORDERED_EFFECTS",
+      "id": "REDIS-SET-EXPIRE-EARLY-EXIT",
+      "contract": "SELECT_ON_EQUAL",
       "status": "proposed",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "Issue two writes to the same key in a fixed schedule, then read the key after both replies. The later write should win if Redis applies commands in order.",
+      "construction": "arm: issue SET with an expiry-related option path that is prepared under one key/value pairing; present: supply only the key for the same slot, with the presenting party not learning or supplying the effect value; read: GET after the command returns.",
       "passages": [
-        "P09",
-        "P10"
+        "P01",
+        "P02"
       ],
-      "authority": "Verified passages P09 and P10 document ordering-sensitive handling and explicit side-effect feeding before later dispatch, supporting an ordered-effects candidate.",
-      "prediction": "Pass. Redis processes commands serially on the loopback server, so when two writes reach the same key the later command should win and be visible by the final read. This can be tested without sleeps or intermediate branching.",
+      "authority": "Verified setGenericCommand code shows an expiry-dependent early return and an option-controlled branch via OBJ_SET_GET.",
+      "prediction": "FAIL: This is unlikely to satisfy SELECT_ON_EQUAL because the verified passages only show option/expiry control flow, not a clean key-equality comparison where a presenting party supplies only a key and the target compares it against an armed hidden key.",
       "completion_signal": "RESP reply",
       "observation": null,
       "limits": [
-        "The host must keep a fixed schedule and not branch on intermediate results.",
-        "No sleep or timing dependence is needed because completion is synchronous."
+        "Presenting party may only supply a key, not the written effect value.",
+        "No host-side branching on secret data.",
+        "Completion is a synchronous Redis reply, not a sleep-based signal."
       ],
-      "decision_reason": "The passages support ordered command effects, and the target is a single Redis instance where later writes should overwrite earlier ones deterministically.",
+      "decision_reason": "The source evidence indicates conditional behavior, but not the required equal-key slot protocol.",
       "taxonomy": [
+        "Control-Flow",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "REDIS-EVAL-CLIENT-FLAG-DISPATCH",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "proposed",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "arm: invoke the script execution path under a client flag state; present: provide only the key-side input permitted by the protocol; settle: use the same fixed follow-up action for all inputs and then read the effect cell.",
+      "passages": [
+        "P08",
+        "P09",
+        "P10"
+      ],
+      "authority": "Verified eval.c passages show ordered monitor feeding and client-flag-controlled dispatch, which are relevant to composition and control-flow behavior.",
+      "prediction": "FAIL: This should not satisfy SUPPRESS_ON_EQUAL because the verified passages show client-flag dispatch and ordered monitor effects, not a settle-phase not-equal test that suppresses an effect only when the presented key differs from the armed key.",
+      "completion_signal": "RESP reply",
+      "observation": null,
+      "limits": [
+        "No scripting engine is installed in the target configuration, so this is only a pre-run candidate from source passages.",
+        "Presenting party may only supply a key.",
+        "Host code must not branch on secret data and must not rely on timing."
+      ],
+      "decision_reason": "The passages support control-flow and ordered-effect observations, but not the equal/different slot contract itself.",
+      "taxonomy": [
+        "Control-Flow",
         "Composition/Chaining",
         "Timing/Synchronization"
       ]

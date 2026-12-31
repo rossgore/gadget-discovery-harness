@@ -6,8 +6,19 @@
         "source": "source: retain.c#L140-L149",
         "location": "src/retain.c lines 140 to 149",
         "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/src/retain.c#L140-L149",
-        "quote": "if(stored->payloadlen){\n\t\ta retainhier->retained = stored;\n\t\tdb__msg_store_ref_inc(retainhier->retained);\n#ifdef WITH_SYS_TREE\n\t\tdb.retained_count++;\n#endif\n\t}else{\n\t\tretainhier->retained = NULL;\n\t\tretain__clean_empty_hierarchy(retainhier);\n\t}",
-        "why_kept": "This conditional stores a retained pointer only when payload length is nonzero, and otherwise clears it and performs cleanup, which is relevant to memory-cell and conditional-effect contracts."
+        "quote": "if(stored->payloadlen){\n\t\taintainhier->retained = stored;\n\t\tdb__msg_store_ref_inc(retainhier->retained);\n#ifdef WITH_SYS_TREE\n\t\tdb.retained_count++;\n#endif\n\t}else{\n\t\tretainhier->retained = NULL;\n\t\tretain__clean_empty_hierarchy(retainhier);\n\t}",
+        "why_kept": "This conditional stores or clears a retained message pointer based on payload length, showing a possible memory-cell effect and a conditional side effect that depends on a non-equality test."
+      },
+      "reason": "Quote not found verbatim in corpus"
+    },
+    {
+      "passage": {
+        "id": "P01",
+        "source": "vendor test: 07-will-takeover.py#L60-L73",
+        "location": "lines 60 to 73",
+        "url": "https://github.com/eclipse-mosquitto/mosquitto/blob/v2.0.22/test/broker/07-will-takeover.py#L60-L73",
+        "quote": "take over from the previous one but only trigger a Will if we are taking\n        over a clean session/session-expiry-interval==0 client",
+        "why_kept": "This documents a conditional release of a will effect based on session state, relevant to a RELEASE-style contract and a departure-sensitive behavior."
       },
       "reason": "Quote not found verbatim in corpus"
     }

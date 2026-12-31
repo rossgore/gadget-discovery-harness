@@ -7,180 +7,171 @@
   },
   "entries": [
     {
-      "id": "OPENPLC-MEMORY-CELL-READ-WRITE",
+      "id": "OPLC-MEM-001",
       "contract": "MEMORY_CELL",
       "status": "bound",
-      "proposed_by": "assistant",
-      "construction": "write: use standard Modbus write-to-register or write-to-coil behavior to store a value in a single cell; read: use the corresponding Modbus read function to retrieve that cell after the last action.",
+      "proposed_by": "systems-research-proposer",
+      "construction": "Use the Modbus read/write datastore path exposed by the slave plugin: write a value to a register-backed cell, then read the same cell after the last action. The construction relies on the journaled write path and echoed readback behavior described for FC5/FC6 and the atomic journal application at scan start.",
       "passages": [
-        "P02",
-        "P03",
+        "P11",
+        "P17",
         "P04",
-        "P10",
-        "P23"
+        "P02"
       ],
-      "authority": "Modbus supports read and write table access, and the runtime/driver exposes standard function codes with write echo behavior.",
-      "prediction": "Proposed to pass the MEMORY_CELL contract for the basic one-write and last-write-wins cases, because the corpus shows write-after-commit and read-back of stored table values. It may be weaker on unwritten/null semantics because the verified passages do not explicitly define the initial contents of empty PLC cells.",
-      "completion_signal": "Modbus TCP response",
+      "authority": "Verified passages describe journaled writes applied atomically at scan start, cached FC5/FC6 echoes, and standard register read/write semantics.",
+      "prediction": "PASS: This should satisfy MEMORY_CELL for register-backed cells because the plugin caches FC5/FC6 writes for echoed response and the journaled write mechanism applies stored values atomically before later reads; the read should return the last written value and leave other cells unchanged.",
+      "completion_signal": "Modbus TCP response PDU to the write/read request",
       "observation": "contract_cases/MODBUS-HOLDING-REGISTERS",
       "limits": [
-        "No scripting engine.",
-        "No host-side branching on secret data.",
-        "Read occurs only after the last action.",
-        "The verified passages do not specify unwritten-cell null semantics."
+        "Only register-backed cells are considered here.",
+        "No host-side branching on readback values.",
+        "No sleep or timing dependence; completion is synchronous on the Modbus TCP response."
       ],
       "decision_reason": "All four MEMORY_CELL cases passed 50/50 with no sleeps.",
       "taxonomy": [
         "Read/Write",
-        "Communication-Bridge"
+        "Timing/Synchronization"
       ]
     },
     {
-      "id": "OPENPLC-SELECT-ON-EQUAL",
-      "contract": "SELECT_ON_EQUAL",
-      "status": "rejected",
-      "proposed_by": "assistant",
-      "construction": "arm: model a conditional write path using a Modbus request that updates a cell only under a predicate; present: supply only the key for the comparison, not the written value; read: inspect the target cell after the response.",
-      "passages": [
-        "P15",
-        "P19",
-        "P23",
-        "P24"
-      ],
-      "authority": "The corpus shows predicate-gated access checks, function-code routing, and a read-modify-write path, but no direct verified equality-select primitive.",
-      "prediction": "Proposed to fail as a concrete SELECT_ON_EQUAL candidate unless the implementation has an undocumented equality gate. The available passages show address-range and safe-buffer guards plus RMW logic, but they do not establish a slot keyed by an armed value with compare-to-present semantics. The presenting-party rule is satisfied only if the presenter supplies a key alone; if the construction requires supplying the written value, it would fail this contract.",
-      "completion_signal": "Modbus TCP response",
-      "observation": "probes/MODBUS-UNIT-ID-ROUTING",
-      "limits": [
-        "Presenting party may only supply a key; it does not know or supply the effect value.",
-        "No host-side branching on secret data.",
-        "No scripting engine.",
-        "The verified passages do not establish a direct equality compare primitive."
-      ],
-      "decision_reason": "Unit ID 1 succeeded and Unit ID 2 returned Exception 0x0B 50/50, but the Unit ID table is static and cannot be armed over Modbus.",
-      "taxonomy": [
-        "Control-Flow",
-        "Security-Processing",
-        "Communication-Bridge"
-      ]
-    },
-    {
-      "id": "OPENPLC-SUPPRESS-ON-EQUAL",
-      "contract": "SUPPRESS_ON_EQUAL",
-      "status": "deferred",
-      "proposed_by": "assistant",
-      "construction": "arm: prepare a conditional effect on a cell; present: supply only the key; settle: use the same fixed Modbus action for both outcomes and inspect whether the effect was suppressed or released after the server reply.",
-      "passages": [
-        "P12",
-        "P13",
-        "P15",
-        "P21",
-        "P22"
-      ],
-      "authority": "The corpus documents deferred journal application at PLC scan boundaries, atomic journaled writes, and all-or-nothing range checks, which may support suppression of a pending effect under a predicate.",
-      "prediction": "Proposed to fail as a verified SUPPRESS_ON_EQUAL gadget, because the passages only show deferred application and boundary guards, not a proven not-equal test that suppresses the effect exactly when the presented key equals the armed key. The host must not rely on sleeping for visibility, since the explicit completion signal is the Modbus TCP response.",
-      "completion_signal": "Modbus TCP response",
-      "observation": null,
-      "limits": [
-        "Presenting party may only supply a key; it does not know or supply the effect value.",
-        "No sleep or timing dependence may be used to await visibility.",
-        "No host-side branching on secret data.",
-        "No scripting engine."
-      ],
-      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
-      "taxonomy": [
-        "Control-Flow",
-        "Timing/Synchronization",
-        "Security-Processing",
-        "Communication-Bridge"
-      ]
-    },
-    {
-      "id": "OPENPLC-RELEASE",
-      "contract": "RELEASE",
-      "status": "deferred",
-      "proposed_by": "assistant",
-      "construction": "release: stop pursuing a pending Modbus write path by letting the request fail under the documented guards; read: verify that no new cell effect appears after the response.",
-      "passages": [
-        "P15",
-        "P18",
-        "P19",
-        "P21"
-      ],
-      "authority": "The corpus shows that out-of-range or invalid-buffer conditions return an error or None and that writes are journaled rather than immediately committed.",
-      "prediction": "Proposed to fail as a true RELEASE gadget if interpreted as 'withdraw an armed slot' with no effect then or later, because the verified passages describe error/guard behavior and queued writes, not a proven release primitive that is immune to later presentation. It may still suppress an attempted write under invalid conditions, but that is not enough to establish the contract.",
-      "completion_signal": "Modbus TCP response",
-      "observation": null,
-      "limits": [
-        "No scripting engine.",
-        "No host-side branching on secret data.",
-        "Completion is the Modbus TCP response, not a sleep.",
-        "The passages do not show a dedicated release operation."
-      ],
-      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
-      "taxonomy": [
-        "Control-Flow",
-        "Timing/Synchronization",
-        "I/O and Side-Effect"
-      ]
-    },
-    {
-      "id": "OPENPLC-COMBINE-BITS",
+      "id": "OPLC-COMB-001",
       "contract": "COMBINE_BITS",
       "status": "rejected",
-      "proposed_by": "assistant",
-      "construction": "write: store two register values in separate cells; combine: use Modbus mask-write or register RMW behavior to compute a bitwise result into a third cell; read: retrieve the third cell after the response.",
+      "proposed_by": "systems-research-proposer",
+      "construction": "Use the masked register write path as a bitwise combine gadget: present two stored register values and invoke the masked-write computation that forms a new value from the current contents and the masks, storing the result back to a destination register.",
       "passages": [
         "P05",
         "P06",
-        "P24"
+        "P21",
+        "P19"
       ],
-      "authority": "Mask Write Register defines an explicit AND/OR formula over a stored register, and pymodbus shows a read-modify-write path that computes from an existing value and stores the result.",
-      "prediction": "Proposed to pass the COMBINE_BITS contract for a single-register bitwise combine style, because the verified formula explicitly computes a result from stored data and commits it before the response. It may not realize a two-input general AND/XOR API exactly as named, so the precise taxonomy is arithmetic/computation rather than a general-purpose ALU.",
-      "completion_signal": "Modbus TCP response",
+      "authority": "Verified passages state the mask-write formula and show the pymodbus register-message code computing a bitwise expression and then storing it, with operand validation limits.",
+      "prediction": "PASS: This should satisfy COMBINE_BITS because the source code explicitly computes a bitwise expression from stored register contents and mask operands, then writes the result back into the context; the inputs are not modified by the computation itself.",
+      "completion_signal": "Modbus TCP response PDU to the mask-write request",
       "observation": "probes/MODBUS-MASK-WRITE-REGISTER",
       "limits": [
-        "No scripting engine.",
-        "No host-side branching on secret data.",
-        "Completion is synchronous via the Modbus TCP response.",
-        "The verified formula is on one stored register plus masks, not a generic two-cell ALU."
+        "The combine operation is limited to the supported mask-write semantics in the verified passages.",
+        "No scripting engine is used.",
+        "No host-side branching on secret data."
       ],
       "decision_reason": "FC 22 accepted 50/50, but combines one stored register with client-supplied masks, has no two-cell XOR, and overwrites its input.",
       "taxonomy": [
         "Arithmetic/Computation",
-        "Read/Write",
-        "Communication-Bridge"
+        "Read/Write"
       ]
     },
     {
-      "id": "OPENPLC-ORDERED-EFFECTS",
+      "id": "OPLC-ORDER-001",
       "contract": "ORDERED_EFFECTS",
       "status": "rejected",
-      "proposed_by": "assistant",
-      "construction": "arm a write path, perform the fixed Modbus request, and then read the cell only after the response; if multiple writes target the same cell, later writes should be visible after completion.",
+      "proposed_by": "systems-research-proposer",
+      "construction": "Issue a write that is known to complete before the response is returned, then immediately issue a second write to the same cell. The host schedule is fixed, and the later write is expected to win because the effect of each completed action is already visible.",
       "passages": [
         "P03",
         "P04",
         "P06",
         "P07",
-        "P21",
-        "P22"
+        "P16",
+        "P17"
       ],
-      "authority": "The corpus states that writes are applied before the response, that read/write is ordered within a transaction, and that journaled writes are applied atomically at the start of scan cycle.",
-      "prediction": "Proposed to pass the basic ordered-effects principle that a completed action is visible before the next host action, and that later writes can win on the same cell. The main risk is that some paths are journaled and therefore depend on PLC scan completion, so the exact visibility point must be the synchronous Modbus TCP response rather than any sleep-based wait.",
-      "completion_signal": "Modbus TCP response",
+      "authority": "Verified passages say the response is returned after the write has been performed, the read/write transaction performs write before read, and journal application is atomic at the start of each scan cycle.",
+      "prediction": "PASS: This should satisfy ORDERED_EFFECTS because each action completes with its effect already visible, and the later write should win when both target the same cell; the journaled application and echoed responses support an ordered visibility model.",
+      "completion_signal": "Modbus TCP response PDU to each write request",
       "observation": "probes/MODBUS-READ-WRITE-MULTIPLE-REGISTERS",
       "limits": [
-        "No sleep or timing dependence when an explicit completion signal exists.",
-        "No scripting engine.",
+        "The host must not infer the next action from intermediate state.",
+        "No sleep to force visibility; completion is the protocol response.",
         "No host-side branching on secret data."
       ],
       "decision_reason": "FC 23 accepted write-before-read 50/50, but the write is unconditional and no two keys are compared.",
       "taxonomy": [
         "Composition/Chaining",
         "Timing/Synchronization",
-        "Read/Write",
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "OPLC-CTRL-001",
+      "contract": "SELECT_ON_EQUAL",
+      "status": "rejected",
+      "proposed_by": "systems-research-proposer",
+      "construction": "Use an equality-sensitive arm/present-style probe implemented with a Modbus access path whose effect is gated by address validity and datastore mapping. The presenting party supplies only a key-like address token, not the written value, and the target decides whether the effect occurs based on an equality-sensitive match against its armed condition.",
+      "passages": [
+        "P09",
+        "P12",
+        "P13",
+        "P18",
+        "P20"
+      ],
+      "authority": "Verified passages show address validation, all-or-nothing rejection on range failure, function-code to datastore dispatch, and conditional response construction when a readback yields an exception.",
+      "prediction": "FAIL: This is likely to fail SELECT_ON_EQUAL as a true equality gadget because the verified passages only justify range/address validation and conditional exception handling, not a direct compare-between-two-keys mechanism; moreover, any construction that requires the presenting party to supply the written value would violate the presenting-party rule.",
+      "completion_signal": "Modbus TCP exception response or normal Modbus TCP response PDU",
+      "observation": "probes/MODBUS-ADDRESS-BOUNDS-EXCEPTION",
+      "limits": [
+        "Presenting party may supply only a key, not the armed value.",
+        "No host-side branching on secret data beyond the target's own protocol handling.",
+        "The available passages do not verify a direct key-equality compare primitive."
+      ],
+      "decision_reason": "Out-of-range reads and writes returned Exception 0x02 50/50, but bounds are fixed by image.conf.",
+      "taxonomy": [
+        "Control-Flow",
+        "Security-Processing",
         "Communication-Bridge"
+      ]
+    },
+    {
+      "id": "OPLC-SUP-001",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "deferred",
+      "proposed_by": "systems-research-proposer",
+      "construction": "Use the same address-validation and datastore-dispatch path as a fixed settle action: arm a write path, present a key-only token, then invoke a uniform settle step that always executes the same protocol action regardless of the presented key. The construction is intended to suppress the effect on match and allow it on mismatch only if the underlying implementation truly encodes a not-equal test.",
+      "passages": [
+        "P12",
+        "P13",
+        "P18",
+        "P16"
+      ],
+      "authority": "Verified passages provide a uniform bound check, the function-code datastore mapping, and lock-plus-journal application at scan start.",
+      "prediction": "FAIL: This is expected to fail SUPPRESS_ON_EQUAL because the verified passages do not establish a not-equal compare against an armed key; they only show request validity checks and atomic journal application. Without a verified inequality test, the proposed settle step cannot be justified as a real suppress-on-equal gadget.",
+      "completion_signal": "Modbus TCP response PDU to the settle-associated request",
+      "observation": null,
+      "limits": [
+        "Presenting party may only supply a key.",
+        "No sleep or timing dependence.",
+        "No scripting engine or host-side branching on secret data."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Control-Flow",
+        "Timing/Synchronization",
+        "Security-Processing"
+      ]
+    },
+    {
+      "id": "OPLC-REL-001",
+      "contract": "RELEASE",
+      "status": "deferred",
+      "proposed_by": "systems-research-proposer",
+      "construction": "Treat the plugin's journal application boundary as a release-like closeout: after an armed write has already taken effect, invoke the closing scan-step path that applies and clears the journal, then verify that the prior effect remains visible and no new effect is introduced by the closeout itself.",
+      "passages": [
+        "P16",
+        "P17",
+        "P11"
+      ],
+      "authority": "Verified passages state that journal writes are applied atomically at the start of each PLC scan cycle and that image_lock applies and clears the journal; cached FC5/FC6 writes persist for the response path.",
+      "prediction": "FAIL: This is likely to fail RELEASE as a genuine release gadget because the passages describe commit/application mechanics rather than a slot-withdrawal primitive. They do show that an already-applied effect survives later journal clearing, but not that a released slot itself has no effect in the contract sense.",
+      "completion_signal": "Modbus TCP response PDU for the triggering write or scan-associated response path",
+      "observation": null,
+      "limits": [
+        "No host-side branching on whether the effect was already visible.",
+        "No sleep; use the protocol response as the completion signal.",
+        "No scripting engine."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Control-Flow",
+        "Timing/Synchronization",
+        "Read/Write"
       ]
     }
   ]

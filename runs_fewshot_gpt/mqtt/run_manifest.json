@@ -1,7 +1,7 @@
 {
   "target_id": "mqtt",
   "display_name": "MQTT (Mosquitto 2.0.22)",
-  "timestamp_utc": "2026-12-31T13:34:13.456241+00:00",
+  "timestamp_utc": "2026-12-31T13:49:07.595691+00:00",
   "provider": "openai",
   "few_shot_mode": "leave-one-out",
   "few_shot_sources": [
@@ -11,19 +11,19 @@
   "contracts_sha256": "faa954320f232df9e71b04fdd2e635b94927bef566c79ec9a86fb5484971da0e",
   "contracts_unchanged": true,
   "schema_sha256": "cc9b4260f6db5c219d31cbf8f6650d2cbc6efaaba616e7ce9d5de8337f8ed8f5",
-  "verified_passages": 44,
-  "dropped_quotes": 1,
-  "prerun_entries_sha256": "d8a1e8365578e964800f95515537118289763c2b0f0eaf74c3722f8790e9ab07",
-  "postrun_entries_sha256": "f1df37162fe8fb6a61b479489287df700898d092d8679af2142dea80c344575e",
+  "verified_passages": 36,
+  "dropped_quotes": 2,
+  "prerun_entries_sha256": "9c6de3c9899a6145fa7c7d79bdf500d45b3614d809e1d9e9a056dc827a417e99",
+  "postrun_entries_sha256": "f8f03cc7017e9907490d9643ceb1243d275cd510704cf87c6d07ae2205e23400",
   "runner_server": "",
   "runner_repetitions": 50,
-  "runner_seconds": 50.22,
+  "runner_seconds": 50.53,
   "decision_stats": {
-    "total": 5,
+    "total": 6,
     "bound": 3,
     "rejected": 2,
-    "deferred": 0,
-    "predictions_matched": 2,
+    "deferred": 1,
+    "predictions_matched": 5,
     "predictions_checked": 5
   },
   "evaluation": {
@@ -69,7 +69,9 @@
         "got": null
       }
     ],
-    "extra_candidates": [],
+    "extra_candidates": [
+      "MOSQ-QUEUE-ORDERED-EFFECTS"
+    ],
     "bound_contracts": [
       "MEMORY_CELL",
       "RELEASE",

@@ -1,7 +1,7 @@
 {
   "server": "OpenPLC Runtime v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2, empty control program",
   "repetitions": 50,
-  "seconds": 0.37,
+  "seconds": 0.36,
   "contract_cases": {
     "MODBUS-HOLDING-REGISTERS": {
       "MEMORY_CELL": {

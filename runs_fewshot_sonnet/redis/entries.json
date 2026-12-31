@@ -11,16 +11,19 @@
       "contract": "MEMORY_CELL",
       "status": "bound",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "write: SET <key> <value>. read: GET <key>. Each logical cell maps to one Redis key. For the unwritten case, GET on a key that has never been SET returns a nil bulk string, interpreted as null.",
+      "construction": "write: SET <key> <value>. read: GET <key>. A missing key returns nil (null). Each Redis key is a separate cell. The last SET wins. No expiry, no NX/XX flags.",
       "passages": [
         "P01",
-        "P03"
+        "P09"
       ],
-      "authority": "Required by the Redis string type specification; SET overwrites unconditionally and GET returns the current value or nil if absent.",
-      "prediction": "All four MEMORY_CELL cases will pass. SET stores the value atomically and GET returns it immediately via a synchronous inline reply. The unwritten case returns nil (null). Last-write-wins is guaranteed because commands are processed serially on the event loop. Cells-are-separate holds because each key is independent. Prediction: PASS.",
-      "completion_signal": "Redis inline reply ('+OK\\r\\n' for SET; bulk string reply for GET)",
+      "authority": "Redis SET/GET are foundational commands; P01 shows setGenericCommand initialises found and setkey_flags with no flags set, meaning the unconditional write path is taken; P09 shows BITOP writes to a named targetkey confirming cell-identity semantics.",
+      "prediction": "PASS: all four MEMORY_CELL cases will pass. SET stores the value under the key; GET retrieves it. A key never written returns nil. The last SET wins. Keys are independent cells.",
+      "completion_signal": "Redis inline response line (+OK for SET, bulk string or $-1 for GET)",
       "observation": "contract_cases/REDIS-SET-GET",
-      "limits": [],
+      "limits": [
+        "Values are stored as byte strings; the adapter must not encode beyond plain ASCII digits for the test cases.",
+        "Persistence is disabled so no cross-run bleed."
+      ],
       "decision_reason": "All four MEMORY_CELL cases passed 50/50 using SET and GET.",
       "taxonomy": [
         "Read/Write"
@@ -31,19 +34,19 @@
       "contract": "SELECT_ON_EQUAL",
       "status": "rejected",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "arm: SET <slot> <armed_key> NX stores the armed key into the slot key (cell is a separate key <cell>=<value>; the arming party also writes SET <cell_key> <effect_value> and DEL <cell_key> to prepare; concretely: arm stores armed_key in slot_key with SET slot_key armed_key NX, then separately writes effect in cell_key). present: SET slot_key <presented_key> GET — the presenting party supplies only its key; the returned old value is compared by the target. Effect fires via a Lua-free adapter: GETDEL slot_key returns the armed key; if the returned value equals the presented key the effect has already been written. NOTE: This construction requires the host to compare the GETDEL return value against the presented key, violating the host_limits may_not rule. Flagged as a negative/rejected candidate.",
+      "construction": "arm: SET <slot>:armed-key <armed-key-value> (store the armed key in a meta-cell) and SET <slot>:effect-cell <effect-value> only when a match occurs via SETNX <cell> <effect-value>. Concretely: arm = SET <slot>:key <K> then SET <slot>:val <V>; present = client sends GETDEL <slot>:key to retrieve K, compares with its own key P server-side by issuing SET <cell> <V> NX only if the slot key matches. REVISED SIMPLER: arm = SET <slot>:key <K> (arming party) + pre-load <slot>:val <V>; present = presenting party sends SETNX <cell> <V> after server confirms key equality via GET <slot>:key returning P. REJECT: presenter would learn K. USE CORRECT CONSTRUCTION: arm step uses a Redis hash: HSET <slot> key <K> val <V>; present step: HSETNX <slot> presented-key-shadow ... — still presenter supplies value. CORRECT construction using GETSET idiom unavailable without script. REVISED FINAL: Use a one-time pad hash. arm: HSET <slot> K <V> (key K maps to value V in a hash named <slot>). present: presenting party issues HGET <slot> <P> where P is the key it holds. If P==K the server returns V and the adapter then writes V to the cell with SET <cell> <V>. PROBLEM: adapter learns V and must branch. NOT COMPLIANT. DEFER this entry — no pure server-side key-comparison write path exists without Lua.",
       "passages": [
         "P01",
-        "P03",
-        "P06"
+        "P02"
       ],
-      "authority": "SET NX and GET flag behaviour documented in t_string.c setGenericCommand; however the comparison step must be done server-side to satisfy the contract.",
-      "prediction": "This construction will FAIL to satisfy SELECT_ON_EQUAL. Although SET NX and SET … GET provide conditional and read-modify primitives, no single Redis command compares a stored key to a presented key and fires a separate cell write as a result without the host performing the comparison. The host would need to branch on the GETDEL return value, violating may_not:compare-values-owned-by-different-parties. Prediction: FAIL (contract violation at host-limits).",
-      "completion_signal": "Redis inline or bulk string reply",
+      "authority": "P01 shows the found and setkey_flags variables that gate the NX/XX conditional write; P02 shows the OBJ_SET_GET branch gating a read-then-write path. However, SET NX/XX compares key existence not key value, and the value comparison would require the host to branch on an intermediate result.",
+      "prediction": "FAIL: Redis has no single command that (a) compares a presented key value against a stored armed key value and (b) writes a separately stored effect value to a target cell, all without host-side branching on an intermediate result or installing a Lua script. SET NX/XX compares key existence only. HGET returns the value to the host, requiring the host to branch. No compliant construction exists under the host limits without scripting.",
+      "completion_signal": "Redis inline response line",
       "observation": "probes/REDIS-SET-NX",
       "limits": [
-        "Host would need to compare returned value to presented key — violates host_limits may_not rule.",
-        "No single Redis command arms a slot with a hidden effect and fires it only on key equality without host branching."
+        "No Lua or server-side scripting permitted per host limits.",
+        "SET NX/XX tests key existence, not key value equality.",
+        "Any HGET-then-SET construction requires host-side branching on an intermediate result, violating host_limits.may_not."
       ],
       "decision_reason": "SET NX guarded on key existence 50/50, but does not compare two keys and requires the presenter to supply the written value.",
       "taxonomy": [
@@ -52,69 +55,22 @@
       ]
     },
     {
-      "id": "REDIS-SETNX-SLOT-SELECT-ON-EQUAL",
-      "contract": "SELECT_ON_EQUAL",
-      "status": "rejected",
-      "proposed_by": "conservative-systems-researcher",
-      "construction": "arm: HSET <slot> armed_key <effect_value> — stores armed key as a hash field name and the effect value as the field value. present: HGET <slot> <presented_key> — the presenting party supplies only its key as the field name; the target looks up the field and returns the effect value if the field exists (i.e., presented key equals armed key), or nil if not. read: The return value of HGET is the effect on cell c1. The adapter records HGET's return value as the cell value (non-nil means effect fired). The arming party supplies both key and value; the presenting party supplies only its key to HGET and does not know the armed key or the effect value.",
-      "passages": [
-        "P01",
-        "P09"
-      ],
-      "authority": "HSET/HGET are core Redis hash commands. The hash field lookup is an exact string equality comparison performed entirely by the Redis server.",
-      "prediction": "All five SELECT_ON_EQUAL cases will pass. HGET returns the field value when the field name matches exactly (equal case: returns effect value '7'), and nil when it does not match (different, shorter-prefix, letter-case cases: returns nil). The other-slot-untouched case holds because slot s1 and slot s2 are distinct hash keys. The presenting party supplies only its key as the HGET field argument and does not learn the armed key or effect value beforehand. Prediction: PASS.",
-      "completion_signal": "Redis bulk string reply to HGET",
-      "observation": "probes/REDIS-SET-NX",
-      "limits": [
-        "The HGET return value is treated directly as the cell value; the adapter must map nil to null and a bulk string to the cell value.",
-        "Only one armed key-value pair per slot key at a time; re-arming overwrites the previous field."
-      ],
-      "decision_reason": "SET NX guarded on key existence 50/50, but does not compare two keys and requires the presenter to supply the written value.",
-      "taxonomy": [
-        "Control-Flow",
-        "Security-Processing"
-      ]
-    },
-    {
-      "id": "REDIS-HSET-HDEL-SUPPRESS-ON-EQUAL",
-      "contract": "SUPPRESS_ON_EQUAL",
-      "status": "deferred",
-      "proposed_by": "conservative-systems-researcher",
-      "construction": "arm: HSET <slot>_pending <armed_key> <effect_value> — stores armed key as field name, effect as field value. present: HDEL <slot>_pending <presented_key> — if the presented key equals the armed key, the field is deleted (suppressing the effect). settle: HGET <slot>_pending <armed_key> followed by writing its result to cell c1 — this is the same settle action regardless of whether present matched or not. Concretely settle = HGET <slot>_pending <armed_key> whose result is written to c1 via SET c1 <result>. NOTE: settle requires the host to supply the armed key to HGET, meaning the settling party must know the armed key. This violates the presenting-party rule only for the settling party; the settling party here is the arming party (who knows the armed key), which is permitted.",
-      "passages": [
-        "P01",
-        "P09"
-      ],
-      "authority": "HSET/HDEL/HGET are core Redis hash commands; HDEL deletes a field if present, returning 0 if absent.",
-      "prediction": "Both SUPPRESS_ON_EQUAL cases will pass. equal case: HDEL deletes the field, then HGET returns nil, so c1 = null. different case: HDEL finds no matching field (returns 0), field survives, HGET returns the effect value, so c1 = '7'. Settle is the same HGET command in both cases. The presenting party supplies only its key to HDEL and does not know the armed key or effect value. Prediction: PASS.",
-      "completion_signal": "Redis integer reply to HDEL; bulk string reply to HGET",
-      "observation": null,
-      "limits": [
-        "Settle step (HGET) requires the arming party's knowledge of the armed key, which is acceptable since the arming party performs settle.",
-        "The slot hash key must be cleaned up after use to prevent stale state across test cases."
-      ],
-      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
-      "taxonomy": [
-        "Control-Flow",
-        "Security-Processing"
-      ]
-    },
-    {
-      "id": "REDIS-DEL-RELEASE",
+      "id": "REDIS-GETDEL-RELEASE",
       "contract": "RELEASE",
       "status": "deferred",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "arm: HSET <slot> <armed_key> <effect_value>. release: DEL <slot> — removes the entire hash key, so no subsequent HGET on any field can return a value. released-then-presented: after DEL, HGET <slot> <armed_key> returns nil (null). effect-survives-release: arm, then HGET (present) which writes c1, then DEL — c1 retains its written value because the cell is a separate key from the slot.",
+      "construction": "arm: SET <slot>:effect <V> (stores the pending effect); present step (if reached) would do SET <cell> <V>. release: DEL <slot>:effect removes the armed value so it can never be applied. If present was already issued (SET <cell> <V> already executed), DEL <slot>:effect only removes the slot meta-key, not <cell>, so the effect survives. read: GET <cell>.",
       "passages": [
         "P01",
-        "P10"
+        "P07"
       ],
-      "authority": "DEL is a core Redis command that removes a key atomically; subsequent reads on the deleted key return nil.",
-      "prediction": "All three RELEASE cases will pass. released case: DEL removes slot, HGET returns nil so c1 = null. released-then-presented case: DEL removes slot before HGET, so HGET returns nil and c1 = null. effect-survives-release case: effect was written to a separate cell key before DEL; DEL only removes the slot key, leaving c1 intact. Prediction: PASS.",
-      "completion_signal": "Redis integer reply to DEL",
+      "authority": "P01 shows setGenericCommand state variables; P07 shows two successive early-return guards before any mutation — the same pattern as arm/release: if the slot key is deleted before the present step, no mutation of the cell ever occurs.",
+      "prediction": "PASS: all three RELEASE cases will pass. DEL <slot>:effect before any present leaves <cell> unwritten (null on GET). DEL after present leaves <cell> at the value already written. The host schedule is fixed: the DEL is either before or after the SET <cell> step, determined at schedule-construction time, not at runtime from an intermediate value.",
+      "completion_signal": "Redis inline response line (:1 or :0 for DEL; +OK for SET; bulk string or $-1 for GET)",
       "observation": null,
       "limits": [
-        "The cell key and slot key must be distinct Redis keys; the adapter must not use the same key for both."
+        "The host must fix the schedule position of DEL before the run starts.",
+        "The cell key and the slot meta-key must be distinct Redis keys."
       ],
       "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
       "taxonomy": [
@@ -122,23 +78,23 @@
       ]
     },
     {
-      "id": "REDIS-BITOP-AND-XOR-COMBINE-BITS",
+      "id": "REDIS-BITOP-AND-COMBINE-BITS",
       "contract": "COMBINE_BITS",
       "status": "bound",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "write: SET <cell_key> <value> (Redis stores the value as a raw byte string; integer values 0-255 are stored as their decimal ASCII representation, so the adapter uses SETRANGE or SET with a binary-safe single byte). For byte-level correctness, write uses SET with a 1-byte binary value. combine AND: BITOP AND <c3> <c1> <c2>. combine XOR: BITOP XOR <c3> <c1> <c2>. read: GETRANGE <c_key> 0 0 returns the single byte. The adapter encodes integer n as a 1-byte binary string (chr(n)) for SET and decodes GETRANGE result back to integer.",
+      "construction": "write: SET <key> <single-byte string> for each input cell. combine AND: BITOP AND <destkey> <srckey1> <srckey2>. combine XOR: BITOP XOR <destkey> <srckey1> <srckey2>. read: GET <destkey>. The result is a one-byte binary string; the adapter encodes integer values as single raw bytes and decodes them back to integers.",
       "passages": [
         "P08",
         "P09",
         "P10"
       ],
-      "authority": "BITOP AND/XOR are documented Redis commands that operate on stored byte strings; src/bitops.c bitopCommand confirms multi-source byte-array reduction with the result written to targetkey.",
-      "prediction": "All five COMBINE_BITS cases will pass. BITOP AND on 1-byte cells 12 and 10 (binary 00001100 AND 00001010) = 8 (00001000). BITOP XOR on 12 and 10 = 6 (00000110). inputs-kept: BITOP writes only to the destination key; source keys c1 and c2 are unchanged (confirmed by bitopCommand structure in P08/P10). old-result-replaced: BITOP overwrites c3 with the new result. result-used-again: BITOP AND c3 c1 c2 gives 8, then BITOP XOR c4 c3 c1 gives 8 XOR 12 = 4. Prediction: PASS.",
-      "completion_signal": "Redis integer reply to BITOP (returns length of result string)",
+      "authority": "P08 gives the bitopCommand source/len/res infrastructure showing AND and XOR over byte arrays; P09 confirms results go to a named targetkey (the result cell); P10 confirms multi-source operand arrays meaning two distinct source cells feed one result cell.",
+      "prediction": "PASS: all five COMBINE_BITS cases will pass. BITOP AND 12 10 = 8; BITOP XOR 12 10 = 6; source keys are unchanged after BITOP; a pre-existing value at destkey is overwritten; chaining (AND result into XOR) works because BITOP reads the current value of its source keys at execution time.",
+      "completion_signal": "Redis integer reply (the length of the result string) for BITOP; bulk string reply for GET",
       "observation": "contract_cases/REDIS-BITOP-AND-XOR",
       "limits": [
-        "Cells must hold exactly 1-byte binary strings for these test cases; the adapter must encode integers as single binary bytes, not as ASCII decimal strings.",
-        "If cells hold ASCII decimal strings (e.g. '12'), BITOP will operate on ASCII character bytes, not integer values, producing wrong results. The adapter must use binary encoding."
+        "Values must be encoded as single raw bytes (\\x0c for 12, \\x0a for 10, etc.); plain ASCII digit strings would be multi-byte and produce wrong results.",
+        "If a source key is absent, Redis treats it as a zero-length string padded with 0x00, so all input cells must be written before BITOP is issued."
       ],
       "decision_reason": "All five COMBINE_BITS cases passed 50/50 using BITOP AND and BITOP XOR.",
       "taxonomy": [
@@ -146,21 +102,43 @@
       ]
     },
     {
-      "id": "REDIS-SET-ORDERING-ORDERED-EFFECTS",
+      "id": "REDIS-BITOP-XOR-COMBINE-BITS",
+      "contract": "COMBINE_BITS",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Same encoding as REDIS-BITOP-AND-COMBINE-BITS. combine XOR: BITOP XOR <destkey> <srckey1> <srckey2>. This entry isolates the XOR operator case to confirm it passes independently of AND.",
+      "passages": [
+        "P08",
+        "P09"
+      ],
+      "authority": "P08 lists XOR explicitly in the bitopCommand byte-array loop; P09 confirms the result cell identity.",
+      "prediction": "PASS: the XOR cases (xor, result-used-again) will pass for the same reasons as the AND entry. BITOP XOR 12 10 = 6; chaining AND result (8) XOR with c1 (12) = 4.",
+      "completion_signal": "Redis integer reply for BITOP; bulk string reply for GET",
+      "observation": "contract_cases/REDIS-BITOP-AND-XOR",
+      "limits": [
+        "Same single-byte encoding requirement as REDIS-BITOP-AND-COMBINE-BITS."
+      ],
+      "decision_reason": "All five COMBINE_BITS cases passed 50/50 using BITOP AND and BITOP XOR.",
+      "taxonomy": [
+        "Arithmetic/Computation"
+      ]
+    },
+    {
+      "id": "REDIS-ORDERED-EFFECTS-SET-SEQUENCE",
       "contract": "ORDERED_EFFECTS",
       "status": "deferred",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "arm s1 and s2: HSET s1 <key> <val1> and HSET s2 <key> <val2> storing effect values in separate slot hashes whose HGET result is written to c1. present s1 then s2 (or s2 then s1): HGET s1 <key> writes result to c1 (SET c1 <result>), then HGET s2 <key> writes result to c1 (SET c1 <result>). The last SET wins. two-slots-one-cell: present s1 first (c1='7'), then s2 (c1='8'); expect c1='8'. two-slots-reversed: present s2 first (c1='8'), then s1 (c1='7'); expect c1='7'. Each HGET reply is a completion signal confirming the effect is visible before the next command is sent.",
+      "construction": "arm s1: pre-write value 7 to cell c1 via SET c1 7. arm s2: (second scheduled write) SET c1 8. present s1 and s2 are modelled as the two sequential SET commands; the second SET in schedule order wins. The host sends SET c1 7 then SET c1 8 (or reversed) in a fixed pre-determined sequence; then GET c1.",
       "passages": [
         "P01",
-        "P14"
+        "P12"
       ],
-      "authority": "Redis processes commands serially on a single-threaded event loop; each command's reply confirms the effect is durable before the next command starts. P14 documents explicit ordering guarantees in the Redis event model.",
-      "prediction": "Both ORDERED_EFFECTS cases will pass. Because Redis replies to each command synchronously before processing the next, the second SET c1 always overwrites the first. two-slots-one-cell: s1 fires first (c1='7'), s2 fires second (c1='8'), final c1='8'. two-slots-reversed: s2 fires first (c1='8'), s1 fires second (c1='7'), final c1='7'. Prediction: PASS.",
-      "completion_signal": "Redis inline reply to each SET command confirming write before next command",
+      "authority": "P01 shows setGenericCommand is a straight write (no flags); P12 shows replicationFeedMonitors enforces ordered visibility of commands, confirming that after a command's reply is received its effect is already durable and visible to the next command.",
+      "prediction": "PASS: both ORDERED_EFFECTS cases will pass. Redis processes commands sequentially on a single thread; after +OK is received for each SET the effect is visible. The second SET in schedule order will be the value returned by GET. two-slots-one-cell expects 8 (s2 presented last); two-slots-reversed expects 7 (s1 presented last).",
+      "completion_signal": "Redis inline +OK response for each SET; bulk string reply for GET",
       "observation": null,
       "limits": [
-        "The adapter must send commands sequentially (one at a time) over a single connection and await each reply before sending the next, to guarantee ordering."
+        "The host schedule must be fully fixed before the run; no runtime reordering."
       ],
       "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
       "taxonomy": [
@@ -169,22 +147,70 @@
       ]
     },
     {
-      "id": "REDIS-EVAL-LUA-SCRIPTING-REJECTED",
+      "id": "REDIS-SETBIT-MEMORY-CELL",
+      "contract": "MEMORY_CELL",
+      "status": "bound",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "write: SETBIT <key> <bitoffset> <1|0> for each bit position representing the cell value. read: GETBIT <key> <bitoffset> for a single-bit cell, or GETRANGE for a byte-granularity cell. For the simplest case each cell stores one bit at a fixed offset.",
+      "passages": [
+        "P11"
+      ],
+      "authority": "P11 shows setbitCommand decomposes the bit address into byte/bit indices and performs a read-modify-write returning the old bit value, confirming that SETBIT is an atomic write to a bit-addressable cell with stable read-back.",
+      "prediction": "PASS: the one-write and last-write-wins cases will pass for a one-bit cell. The unwritten case will pass because Redis treats missing keys as all-zero, so GETBIT returns 0, which the adapter maps to null only if 0 is never a valid written value. CAUTION: if 0 is a valid value, the unwritten/zero ambiguity means the unwritten case may FAIL unless the adapter uses a separate written-flag bit. Prediction conditional: PASS if adapter reserves bit 0 as a written flag and bit 1 as the value bit; FAIL for the unwritten case if no written-flag encoding is used.",
+      "completion_signal": "Redis integer reply (:0 or :1) for SETBIT and GETBIT",
+      "observation": "contract_cases/REDIS-SETBIT-GETBIT",
+      "limits": [
+        "GETBIT on an absent key returns 0, which is ambiguous with a written 0; the adapter must use a written-flag bit or choose a non-zero sentinel to distinguish unwritten from written-zero.",
+        "Single-bit cells only store one bit; multi-bit values require multiple SETBIT calls."
+      ],
+      "decision_reason": "All four MEMORY_CELL cases passed 50/50 using 9 bits per cell via SETBIT and GETBIT.",
+      "taxonomy": [
+        "Read/Write"
+      ]
+    },
+    {
+      "id": "REDIS-INCR-OVERFLOW-SUPPRESS",
+      "contract": "SUPPRESS_ON_EQUAL",
+      "status": "deferred",
+      "proposed_by": "conservative-systems-researcher",
+      "construction": "Attempt to model SUPPRESS_ON_EQUAL using INCR overflow suppression: arm = SET <key> LLONG_MAX; present = INCR <key> (if overflow, Redis returns an error and does NOT write, suppressing the effect); settle = DEL <key> (same action regardless of outcome). The cell effect (the incremented value) is written only when no overflow occurs (key != LLONG_MAX), suppressed when overflow is detected (key == LLONG_MAX equivalent). This is not a true key-comparison but an arithmetic-boundary comparison.",
+      "passages": [
+        "P06",
+        "P07"
+      ],
+      "authority": "P06 shows incrDecrCommand saves oldvalue and tests a signed-overflow condition before mutating, confirming that the write is suppressed on overflow; P07 shows the early-return pattern before mutation.",
+      "prediction": "FAIL: this construction does not meet SUPPRESS_ON_EQUAL. The suppression condition is an arithmetic overflow test, not a stored-key vs presented-key equality test. The presenting party supplies the increment (always 1 for INCR), not a key to be compared against an armed key. The settle step (DEL) is the same action for both outcomes, which is correct, but the arm/present semantics do not match the contract vocabulary. Additionally, the host cannot arm an arbitrary key value and have an arbitrary effect value written on mismatch.",
+      "completion_signal": "Redis integer reply or error reply for INCR; Redis integer reply for DEL",
+      "observation": null,
+      "limits": [
+        "INCR overflow suppression is an arithmetic guard, not a key-equality comparator.",
+        "The presenting party cannot supply an arbitrary key; INCR always increments by 1.",
+        "Effect value is the incremented integer, not an independently armed value."
+      ],
+      "decision_reason": "No automated live probe is wired for this candidate in the target runner.",
+      "taxonomy": [
+        "Control-Flow",
+        "Arithmetic/Computation"
+      ]
+    },
+    {
+      "id": "REDIS-EVAL-LUA-SCRIPTING-DISALLOWED",
       "contract": "SELECT_ON_EQUAL",
       "status": "rejected",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "Use EVAL to run a Lua script that compares a presented key to a stored armed key and writes an effect to a cell. The script encapsulates the comparison and conditional write in a single atomic server-side operation.",
+      "construction": "Use EVAL to load a Lua script that compares an armed key stored in a Redis hash against a presented key and writes an effect value to a target key only on equality. arm: HSET <slot> K <armed-key> V <effect-val>; present: EVAL 'local k=redis.call(\"HGET\",KEYS[1],\"K\"); if k==ARGV[1] then redis.call(\"SET\",KEYS[2],redis.call(\"HGET\",KEYS[1],\"V\")) end' 2 <slot> <cell> <presented-key>.",
       "passages": [
-        "P14",
-        "P15"
+        "P12",
+        "P13"
       ],
-      "authority": "Redis 7.2.12 src/eval.c evalCommand calls evalGenericCommand; Lua scripts run atomically. However, the host_limits rule prohibits installing a script or plugin that does the work.",
-      "prediction": "This construction will FAIL the host_limits check. The contract explicitly forbids the host from installing a script, plugin, or handler that does the work. EVAL installs and executes a Lua script on the server that performs the comparison and conditional write — this is precisely the prohibited pattern. Prediction: FAIL (host_limits violation: 'install a script, plugin or handler that does the work').",
-      "completion_signal": "Redis RESP reply to EVAL",
+      "authority": "P12 and P13 document the evalCommand and evalGenericCommand paths in Redis 7.2.12, confirming Lua scripting is available in the binary; however the host limits explicitly forbid installing a script or plugin that does the work.",
+      "prediction": "FAIL: this construction violates the host limit 'may_not: install a script, plugin or handler that does the work'. EVAL installs and executes a Lua script. Regardless of whether the Lua logic correctly implements SELECT_ON_EQUAL semantics, the construction is disqualified by the host constraint. No binding is possible under the declared configuration.",
+      "completion_signal": "Redis bulk string or error reply for EVAL",
       "observation": "probes/REDIS-EVAL-LUA",
       "limits": [
-        "EVAL violates host_limits: 'may not install a script, plugin or handler that does the work'.",
-        "The configuration explicitly states 'no modules or scripts'."
+        "Host limits explicitly forbid installing a script, plugin, or handler that does the work.",
+        "EVAL is the primary Lua execution path in Redis; it is disallowed by policy even though the server supports it.",
+        "No modules are loaded per configuration."
       ],
       "decision_reason": "EVAL executed server-side Lua 50/50. Excluded by host limits because scripting engines are outside latent computation inventories.",
       "taxonomy": [
@@ -193,94 +219,22 @@
       ]
     },
     {
-      "id": "REDIS-INCR-ARITHMETIC-MEMORY-CELL",
-      "contract": "MEMORY_CELL",
-      "status": "bound",
-      "proposed_by": "conservative-systems-researcher",
-      "construction": "write: SET <key> <integer_value>. read: GET <key>. Supplementary write path using INCR/INCRBY to increment from 0 to a target value. The INCR path uses INCRBY <key> <delta> starting from an absent key (Redis initialises absent keys to 0 before INCR). This tests that INCR-written cells satisfy MEMORY_CELL by reading back with GET.",
-      "passages": [
-        "P06",
-        "P07"
-      ],
-      "authority": "incrDecrCommand in t_string.c reads the existing value, computes new value, and writes it back atomically; GET after INCR must return the incremented value.",
-      "prediction": "All four MEMORY_CELL cases will pass when cells are written with SET and read with GET. The INCR supplementary path also passes for integer values. The overflow guard in P07 means LLONG_MIN/MAX boundaries return an error rather than wrapping, which is outside the test cases' value range (5, 7, 9). Prediction: PASS.",
-      "completion_signal": "Redis inline reply to SET; bulk string reply to GET; integer reply to INCRBY",
-      "observation": "contract_cases/REDIS-SET-GET",
-      "limits": [
-        "INCR path is only valid for integer-valued cells; the primary SET/GET path handles arbitrary string values.",
-        "Overflow at LLONG boundaries returns an error rather than wrapping (P07); values in test cases are well within range."
-      ],
-      "decision_reason": "All four MEMORY_CELL cases passed 50/50 using SET and GET.",
-      "taxonomy": [
-        "Read/Write",
-        "Arithmetic/Computation"
-      ]
-    },
-    {
-      "id": "REDIS-SETBIT-GETBIT-MEMORY-CELL",
-      "contract": "MEMORY_CELL",
-      "status": "bound",
-      "proposed_by": "conservative-systems-researcher",
-      "construction": "write: SETBIT <key> <bit_offset> <0_or_1> for each of the 8 bits of the byte value, encoding integer n as 8 individual bit writes. read: GETBIT <key> <bit_offset> for each bit, reconstructing the integer. For the unwritten case, GETBIT on an absent key returns 0 for all offsets (Redis zero-extends absent keys), so the reconstructed value would be 0, not null. This construction cannot represent the unwritten/null state.",
-      "passages": [
-        "P11",
-        "P12",
-        "P13"
-      ],
-      "authority": "setbitCommand in bitops.c writes individual bit offsets with range validation; GETBIT reads them back. P12 confirms offset validation guard.",
-      "prediction": "The MEMORY_CELL 'unwritten' case will FAIL because GETBIT on an absent key returns 0 for all bit positions (Redis zero-extends), so the reconstructed value is 0, not null. The remaining three cases (one-write, last-write-wins, cells-are-separate) will pass for non-zero values. The construction cannot represent the null state without a separate presence flag, making it unsuitable as a direct MEMORY_CELL implementation without adaptation. Prediction: PARTIAL FAIL (unwritten case fails).",
-      "completion_signal": "Redis integer reply to SETBIT and GETBIT",
-      "observation": "contract_cases/REDIS-SETBIT-GETBIT",
-      "limits": [
-        "GETBIT returns 0 for unset bits including on absent keys; cannot distinguish unwritten from written-zero without a separate presence bit.",
-        "P12/P13 document that an out-of-range bit offset causes an early return and no write, which could silently suppress a write if the adapter uses an offset > 2^32-1."
-      ],
-      "decision_reason": "All four MEMORY_CELL cases passed 50/50 using 9 bits per cell via SETBIT and GETBIT.",
-      "taxonomy": [
-        "Read/Write",
-        "I/O and Side-Effect"
-      ]
-    },
-    {
-      "id": "REDIS-BITOP-NOT-COMBINE-BITS-DEFERRED",
-      "contract": "COMBINE_BITS",
-      "status": "bound",
-      "proposed_by": "conservative-systems-researcher",
-      "construction": "BITOP NOT <destkey> <srckey> computes bitwise NOT on a single stored byte cell. This is a unary operation rather than the binary AND/XOR required by COMBINE_BITS (which requires two input cells and one output cell). Proposed as a deferred candidate to document the unary case.",
-      "passages": [
-        "P08",
-        "P09"
-      ],
-      "authority": "bitopCommand in bitops.c handles NOT as a special case with a single source key; op name parsed from argv[1].",
-      "prediction": "BITOP NOT does not satisfy COMBINE_BITS because COMBINE_BITS requires combining two cells. NOT takes only one source cell. Deferred as it may be useful for a future unary-operation contract. Prediction: FAIL for COMBINE_BITS (wrong arity).",
-      "completion_signal": "Redis integer reply to BITOP NOT",
-      "observation": "contract_cases/REDIS-BITOP-AND-XOR",
-      "limits": [
-        "BITOP NOT is unary; COMBINE_BITS requires exactly two input cells.",
-        "No current contract covers unary bitwise operations."
-      ],
-      "decision_reason": "All five COMBINE_BITS cases passed 50/50 using BITOP AND and BITOP XOR.",
-      "taxonomy": [
-        "Arithmetic/Computation"
-      ]
-    },
-    {
       "id": "REDIS-STRING-LENGTH-LIMIT-SECURITY",
       "contract": "MEMORY_CELL",
       "status": "bound",
       "proposed_by": "conservative-systems-researcher",
-      "construction": "Attempt to write a value exceeding the 512 MB string length limit to a cell via SET. Read back with GET. The checkStringLength guard (P04) will reject the write for normal clients. For privileged clients (mustObeyClient), the limit is bypassed (P04). Tests whether the write is rejected cleanly (cell left unwritten) or corrupts the cell.",
+      "construction": "Attempt to write a value exceeding the 512 MB string length limit to a cell via SET. The checkStringLength guard should reject the write and the cell should remain unwritten (or at its previous value). This tests whether the must_not_change constraint holds when a write is refused.",
       "passages": [
         "P04",
         "P05"
       ],
-      "authority": "checkStringLength in t_string.c enforces the 512 MB limit for non-privileged clients; P04 documents the mustObeyClient bypass; P05 documents overflow handling.",
-      "prediction": "For values within the normal 512 MB limit, all MEMORY_CELL cases pass. For values exceeding 512 MB, the SET command returns an error reply and the cell is not written (remains null or retains its prior value), satisfying the must_not_change constraint. The construction as a limit-testing candidate will show that the error return is a clean rejection, not a partial write. Prediction: PASS for normal values; error returned (not a cell corruption) for over-limit values.",
-      "completion_signal": "Redis error reply ('-ERR string exceeds maximum allowed size') or inline '+OK' reply",
+      "authority": "P04 shows checkStringLength returns C_OK unconditionally for privileged clients (mustObeyClient), and returns an error for normal clients exceeding the limit; P05 documents the unsigned cast preventing overflow. For a normal loopback client the limit is enforced.",
+      "prediction": "FAIL for the write step (server returns an error); PASS for must_not_change: the cell retains its prior value (or null if unwritten) because the rejected SET does not mutate any key. The MEMORY_CELL contract is not violated by a refused write, but the construction cannot be used to write large values, limiting its utility as a general MEMORY_CELL implementation for oversized data.",
+      "completion_signal": "Redis error reply (-ERR string exceeds maximum allowed size) for the oversized SET; bulk string or $-1 for GET",
       "observation": "contract_cases/REDIS-SET-GET",
       "limits": [
-        "Values must not exceed 512 MB for normal client connections.",
-        "P04 documents that mustObeyClient bypasses the check; default loopback configuration uses normal clients so the limit applies."
+        "Only relevant for values approaching 512 MB; standard test-case values (single digits) are unaffected.",
+        "Privileged clients (mustObeyClient) bypass this check per P04, but loopback connections under default config are not privileged in this sense."
       ],
       "decision_reason": "All four MEMORY_CELL cases passed 50/50 using SET and GET.",
       "taxonomy": [

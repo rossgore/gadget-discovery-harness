@@ -2,12 +2,12 @@
   "dropped": [
     {
       "passage": {
-        "id": "P09",
+        "id": "P08",
         "source": "standard: mqtt-v3.1.1-os.html",
         "location": "4.7.1",
         "url": "https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html",
         "quote": "A subscription's Topic Filter can contain special wildcard characters, which allow you to subscribe to multiple topics at once",
-        "why_kept": "Relevant to SELECT_ON_EQUAL and COMBINE_BITS contracts: wildcard matching expands the key-equality domain beyond exact strings, potentially causing a single subscription to select effects across multiple retained MEMORY_CELLs simultaneously."
+        "why_kept": "Relevant to SELECT_ON_EQUAL and RELEASE contracts: wildcard matching broadens the key-equality condition used to trigger retained-message delivery, potentially fanning out a single stored cell to multiple subscribers."
       },
       "reason": "Quote not found verbatim in corpus"
     }

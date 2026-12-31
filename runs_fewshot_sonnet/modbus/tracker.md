@@ -4,22 +4,21 @@ Target: OpenPLC Runtime v4 v4.4.1 (commit fe0ccceb9540), pymodbus 3.11.2 (Modbus
 
 | Candidate | Taxonomy | Contract | Passages | Predicted | Tested | Status |
 |---|---|---|---|---|---|---|
-| OPENPLC-FC06-FC03-HOLDING-REGISTER | Read/Write | MEMORY_CELL | P01, P02, P10, P12, P18 | yes | yes | bound |
-| OPENPLC-FC05-FC01-COIL | Read/Write | MEMORY_CELL | P03, P10, P12, P08 | yes | yes | bound |
-| OPENPLC-FC10-FC03-MULTIPLE-REGISTERS | Read/Write, Timing/Synchronization | MEMORY_CELL | P01, P10, P16, P17, P21, P18 | yes | yes | bound |
-| OPENPLC-FC22-MASK-WRITE-AND | Arithmetic/Computation, Read/Write | COMBINE_BITS | P04, P05, P10, P29, P30, P31, P32 | yes | yes | rejected |
-| OPENPLC-FC22-MASK-WRITE-XOR-NEGATIVE | Arithmetic/Computation | COMBINE_BITS | P04, P31, P32 | yes | yes | rejected |
-| OPENPLC-UNIT-ID-SELECT | Control-Flow, Communication-Bridge | SELECT_ON_EQUAL | P15, P27, P08 | yes | yes | rejected |
-| OPENPLC-FC27-DECODE-SELECT | Control-Flow, Security-Processing | SELECT_ON_EQUAL | P25, P26, P27 | yes | yes | rejected |
-| OPENPLC-OUT-OF-RANGE-SUPPRESS | Control-Flow, Security-Processing | SUPPRESS_ON_EQUAL | P09, P14, P19 | yes | no | deferred |
-| OPENPLC-JOURNAL-ORDERED-EFFECTS | Composition/Chaining, Timing/Synchronization | ORDERED_EFFECTS | P02, P11, P13, P22, P23, P24 | yes | no | deferred |
-| OPENPLC-FC23-WRITE-READ-ATOMIC | Composition/Chaining, Timing/Synchronization, Communication-Bridge | ORDERED_EFFECTS | P06, P10, P25 | yes | yes | rejected |
-| OPENPLC-FIFO-QUEUE-FIXED-RESPONSE | Read/Write, I/O and Side-Effect | MEMORY_CELL | P07, P35, P36, P37 | yes | yes | rejected |
-| OPENPLC-SAFE-BUFFER-RELEASE | Control-Flow, I/O and Side-Effect | RELEASE | P20, P19, P14 | yes | no | deferred |
-| OPENPLC-JOURNAL-FIXED-SCHEDULE | Composition/Chaining, Timing/Synchronization | FIXED_SCHEDULE | P02, P12, P13, P24, P11 | yes | no | deferred |
-| OPENPLC-JOURNAL-SCAN-CYCLE-TIMING-NEGATIVE | Timing/Synchronization, Composition/Chaining | ORDERED_EFFECTS | P11, P13, P22, P23, P24 | yes | yes | rejected |
+| OPENPLC-FC6-HOLDING-REG-MEMORY-CELL | Read/Write, Communication-Bridge | MEMORY_CELL | P01, P03, P10, P12, P19 | yes | yes | bound |
+| OPENPLC-FC5-COIL-MEMORY-CELL | Read/Write, Communication-Bridge | MEMORY_CELL | P02, P10, P12, P16 | yes | yes | bound |
+| OPENPLC-FC16-MULTI-REG-MEMORY-CELL | Read/Write, Communication-Bridge, Composition/Chaining | MEMORY_CELL | P01, P10, P12, P19 | yes | yes | bound |
+| OPENPLC-FC22-MASK-WRITE-COMBINE-AND | Arithmetic/Computation, Read/Write, Communication-Bridge | COMBINE_BITS | P04, P05, P31, P32, P33 | yes | yes | rejected |
+| OPENPLC-FC22-MASK-WRITE-COMBINE-XOR-ATTEMPT | Arithmetic/Computation, Communication-Bridge | COMBINE_BITS | P04, P32 | yes | yes | rejected |
+| OPENPLC-FC17-READ-WRITE-ORDERED-EFFECTS | Composition/Chaining, Timing/Synchronization, Read/Write, Communication-Bridge | ORDERED_EFFECTS | P06, P10, P22 | yes | yes | rejected |
+| OPENPLC-UNIT-ID-SELECT-ON-EQUAL | Control-Flow, Security-Processing, Communication-Bridge | SELECT_ON_EQUAL | P16, P27, P28 | yes | yes | rejected |
+| OPENPLC-FC22-OUT-OF-RANGE-SUPPRESS-ON-EQUAL | Control-Flow, Security-Processing, Communication-Bridge | SUPPRESS_ON_EQUAL | P13, P14, P15, P20 | yes | no | deferred |
+| OPENPLC-FC24-FIFO-FIXED-SCHEDULE | Composition/Chaining, I/O and Side-Effect, Communication-Bridge | FIXED_SCHEDULE | P35, P36 | yes | no | deferred |
+| OPENPLC-JOURNAL-RELEASE | Control-Flow, Timing/Synchronization, I/O and Side-Effect | RELEASE | P24, P26, P11, P23 | yes | no | deferred |
+| OPENPLC-FC03-FC06-ORDERED-EFFECTS-LAST-WRITE-WINS | Composition/Chaining, Timing/Synchronization, Read/Write, Communication-Bridge | ORDERED_EFFECTS | P03, P12, P18, P22 | yes | no | deferred |
+| OPENPLC-FC22-RMW-MEMORY-CELL-STORE | Read/Write, Arithmetic/Computation, Communication-Bridge | MEMORY_CELL | P04, P05, P32, P33, P31 | yes | yes | bound |
+| OPENPLC-FXMAPPER-FUNCTION-CODE-ROUTING-SUPPRESS | Control-Flow, Security-Processing, Communication-Bridge | SUPPRESS_ON_EQUAL | P27, P28, P29 | yes | no | deferred |
 
-Totals: 3 bound, 4 deferred, 7 rejected. Verified passages: 37.
+Totals: 4 bound, 5 deferred, 4 rejected. Verified passages: 36.
 Bound contracts: MEMORY_CELL.
 Ground-truth exact matches: 5/9.
 Supports Latent IR control flow without host branching: no.
